@@ -3304,6 +3304,16 @@ function buildPlayer(scene,avatarId="wanderer",customization={}){
     guardian:{id:"noble-oval",jaw:1.025,cheek:1.02,temple:1.035,height:1,depth:1.02}
   };
   const faceShape=faceShapeProfiles[avatarType]||faceShapeProfiles.wanderer;
+  const eyeShapeProfiles={
+    wanderer:{id:"soft-almond",width:1,height:1,tilt:0,lid:1,brow:1},
+    mage:{id:"slender-star",width:0.98,height:0.82,tilt:0.026,lid:0.96,brow:0.96},
+    knight:{id:"focused-angle",width:1.04,height:0.74,tilt:0.052,lid:0.92,brow:0.92},
+    priest:{id:"moon-round",width:1.02,height:1.08,tilt:-0.012,lid:1.06,brow:1.02},
+    guardian:{id:"regal-wide",width:1.08,height:0.9,tilt:0.018,lid:1.02,brow:1.08}
+  };
+  const eyeShape=eyeShapeProfiles[avatarType]||eyeShapeProfiles.wanderer;
+  player.userData.eyeShape=eyeShape.id;
+  player.userData.eyeProfileAvatarType=avatarType;
   const baseFaceProfile=[
     [0,-0.255],[0.038,-0.245],[0.082,-0.225],[0.132,-0.19],
     [0.176,-0.145],[0.207,-0.09],[0.224,-0.025],[0.225,0.045],
@@ -3411,29 +3421,41 @@ function buildPlayer(scene,avatarId="wanderer",customization={}){
   const diademCurve=new THREE.CatmullRomCurve3([new THREE.Vector3(-0.22,1.66,0.16),new THREE.Vector3(-0.13,1.72,0.2),new THREE.Vector3(0,1.76,0.205),new THREE.Vector3(0.13,1.72,0.2),new THREE.Vector3(0.22,1.66,0.16)]);
   addMesh(headRig,new THREE.TubeGeometry(diademCurve,32,0.014,7,false),coutureGold,null,null,false,false);
   [-1,1].forEach(side=>addMesh(headRig,new THREE.OctahedronGeometry(0.045,1),coutureGem,[side*0.2,1.665,0.19],[0.72,1.28,0.72],null,false,false));
-  // Face sculpt: softly tapered eye shapes, curved lids and brows read clearly at park distance.
+  // Eye silhouette follows the selected traveler archetype without adding saved appearance fields.
+  const eyePoint=([x,y,z])=>[
+    x*eyeShape.width,
+    1.5+(y-1.5)*eyeShape.height+(Math.abs(x)-0.095)*eyeShape.tilt,
+    z
+  ];
   [-1,1].forEach(side=>{
-    const eyeX=side*0.095;
-    addMesh(headRig,new THREE.SphereGeometry(0.054,24,18),eyeWhite,[eyeX,1.5,0.236],[1.22,0.9,0.48]);
-    addMesh(headRig,new THREE.SphereGeometry(0.036,22,18),iris,[eyeX,1.5,0.263],[1.05,1.04,0.52]);
-    addMesh(headRig,new THREE.SphereGeometry(0.017,18,14),pupil,[eyeX,1.5,0.281],[1,1,0.5]);
-    addMesh(headRig,new THREE.SphereGeometry(0.012,12,10),eyeWhite,[eyeX+side*0.012,1.519,0.291],[1,1,0.65],false,false);
-    addMesh(headRig,new THREE.SphereGeometry(0.006,10,8),eyeWhite,[eyeX-side*0.011,1.491,0.291],null,false,false);
+    const eyeCenter=eyePoint([side*0.095,1.5,0.236]);
+    const eyeWhiteMesh=addMesh(headRig,new THREE.SphereGeometry(0.054,24,18),eyeWhite,eyeCenter,
+      [1.22*eyeShape.width,0.9*eyeShape.height,0.48]);
+    eyeWhiteMesh.userData.animeEyeShape=eyeShape.id;
+    eyeWhiteMesh.userData.eyeProfileAvatarType=avatarType;
+    addMesh(headRig,new THREE.SphereGeometry(0.036,22,18),iris,eyePoint([side*0.095,1.5,0.263]),
+      [1.05*eyeShape.width,1.04*eyeShape.height,0.52]);
+    addMesh(headRig,new THREE.SphereGeometry(0.017,18,14),pupil,eyePoint([side*0.095,1.5,0.281]),
+      [eyeShape.width,eyeShape.height,0.5]);
+    addMesh(headRig,new THREE.SphereGeometry(0.012,12,10),eyeWhite,eyePoint([side*0.107,1.519,0.291]),
+      [1,1,0.65],false,false);
+    addMesh(headRig,new THREE.SphereGeometry(0.006,10,8),eyeWhite,eyePoint([side*0.084,1.491,0.291]),
+      null,false,false);
     const upperLid=addFaceCurve([
       [side*0.15,1.5,0.235],[side*0.13,1.532,0.252],
       [side*0.095,1.541,0.26],[side*0.06,1.532,0.252],[side*0.04,1.5,0.235]
-    ],0.007,skin);
+    ].map(eyePoint),0.007*eyeShape.lid,skin);
     addFaceLash([
       [side*0.14,1.512,0.249],[side*0.158,1.525,0.246],[side*0.17,1.54,0.235]
-    ]);
+    ].map(eyePoint));
     const lowerLid=addFaceCurve([
       [side*0.04,1.497,0.235],[side*0.07,1.472,0.25],
       [side*0.095,1.466,0.253],[side*0.125,1.472,0.25],[side*0.15,1.497,0.235]
-    ],0.0055,skin);
+    ].map(eyePoint),0.0055*eyeShape.lid,skin);
     const brow=addFaceCurve([
       [side*0.15,1.565,0.226],[side*0.125,1.582,0.239],
       [side*0.092,1.586,0.243],[side*0.06,1.576,0.235]
-    ],0.0085,hairHighlight);
+    ].map(eyePoint),0.0085*eyeShape.brow,hairHighlight);
     addMesh(headRig,new THREE.SphereGeometry(0.052,16,12),skin,[side*0.252,1.455,0.012],[0.72,1,0.58]);
     const earInner=addMesh(headRig,new THREE.SphereGeometry(0.022,12,10),blush,[side*0.263,1.458,0.056],[0.62,1.25,0.48],false,false);
     const earring=addMesh(headRig,new THREE.TorusGeometry(0.043,0.012,6,24),trim,[side*0.255,1.38,0.055]);

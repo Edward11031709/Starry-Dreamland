@@ -210,3 +210,11 @@
 - 本批仍是程序化輪廓精修，不是完整高品質骨架角色 GLB；真實 WebGL 正側面、髮型遮擋及手機 FPS 仍待管理員私有預覽驗收。
 - 不修改 Supabase schema／RLS／RPC／migration、玩家資料、星塵、服裝所有權或多人同步；不新增 NPC，不發布正式網站。
 - PR #33 已建立為 Open、Ready for review、mergeable=true；Actions #242（run ID `45931098096`）對 HEAD `6e0300060b8eb90a568661f41cc4f486cdf1fafe` 成功：Node tests **92 passed／0 failed**，Three.js／Supabase Edge Function 語法及首頁 inline JavaScript 檢查通過；正式發布 job skipped，沒有 Pages artifact。
+
+
+### 2026-11-29：旅人類型連動的眼型輪廓精修（PR #33 延伸）
+- 依既有五種 `avatarType` 建立五種眼型輪廓：柔和杏眼、纖細星眸、俐落斜角、月光圓眼與端正寬眼；同步調整眼白／虹膜／瞳孔比例、上下眼瞼曲線及眉峰。
+- 眼型由既有旅人類型即時計算，不新增 appearance JSON 欄位、不改 Supabase RPC、schema、RLS 或 migration，也不改變保存流程。
+- 新增五類眼型結構測試，驗證左右眼成對、輪廓比例可辨識、未知類型安全回退，並確認 appearance 仍維持既有四個欄位。
+- 本批仍是程序化眼型比例與曲線精修；真實 WebGL 正面／斜側面、不同髮型遮擋及手機橫向 FPS 仍待管理員私有預覽驗收，不代表已完成最終高品質角色 GLB。
+- 不修改玩家資料、星塵、服裝所有權或多人同步；不新增 NPC／假玩家，不發布正式網站。

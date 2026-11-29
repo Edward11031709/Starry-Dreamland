@@ -180,3 +180,41 @@ test("five traveler types receive distinct sculpted face profiles without changi
   assert.equal(fallback.userData.faceShape, "balanced-oval",
     "unknown traveler types should safely fall back to the balanced profile");
 });
+
+
+test("five traveler types receive distinct sculpted eye silhouettes without new saved appearance fields", () => {
+  const expectedShapes = new Map([
+    ["wanderer", "soft-almond"],
+    ["mage", "slender-star"],
+    ["knight", "focused-angle"],
+    ["priest", "moon-round"],
+    ["guardian", "regal-wide"]
+  ]);
+  const eyeScales = new Map();
+
+  for (const [avatarType, expectedShape] of expectedShapes) {
+    const player = buildPlayer(new MockGroup(), "wanderer", {
+      avatarType,
+      appearance: { hairStyle: "long" }
+    });
+    const eyes = [];
+    player.traverse(object => {
+      if (object.isMesh && object.userData?.animeEyeShape) eyes.push(object);
+    });
+
+    assert.equal(eyes.length, 2, `${avatarType} should build a matched pair of shaped eyes`);
+    assert.equal(player.userData.eyeShape, expectedShape);
+    assert.equal(player.userData.eyeProfileAvatarType, avatarType);
+    assert.ok(eyes.every(eye => eye.userData.animeEyeShape === expectedShape));
+    eyeScales.set(avatarType, [eyes[0].scale.x, eyes[0].scale.y]);
+    assert.deepEqual(Object.keys(player.userData.appearance).sort(),
+      ["accentColor", "hairColor", "hairStyle", "skinTone"]);
+  }
+
+  assert.equal(new Set([...eyeScales.values()].map(scale => scale.join(":"))).size, 5,
+    "each traveler archetype should have a distinguishable eye width and height");
+
+  const fallback = buildPlayer(new MockGroup(), "wanderer", { avatarType: "unknown-role" });
+  assert.equal(fallback.userData.eyeShape, "soft-almond",
+    "unknown traveler types should safely fall back to the balanced eye profile");
+});
