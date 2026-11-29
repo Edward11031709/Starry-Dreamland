@@ -1,5 +1,18 @@
 # 星夢樂園版本與發布狀態
 
+## 2026-11-29 旅人臉型與眼型輪廓候選更新
+
+- GitHub `main` 最新 HEAD：`31bb68aec5a33c284759f48fba23353a0c193989`（PR #31 合併後的主線）；本批沒有更新 main。
+- 最近一次成功的正式 Pages workflow_dispatch 仍為 Actions #185（run ID `45029236953`，2026-11-22），部署來源 SHA：`549443d377c5db5e1ad9abb6f045bc90311eeec0`。截至本次讀取的 247 筆 workflow runs，沒有比 #185 更新的成功 workflow_dispatch；Repository Releases 清單為空。公開網站 release.json 未能由目前 GitHub 連線讀回，因此以成功部署 run 的來源 SHA 作為最近可確認版本。
+- PR #33「五種旅人類型臉型與眼型輪廓差異化」保持 Open、Ready for review（draft=false）、mergeable=true；分支 `feature/avatar-type-face-profiles-20261127` 由最新 main 建立，基礎 HEAD 為 `ccaa41cb9145f7124bda88bed786009cdb0b917b`。
+- 本批角色程式與測試提交：`6f36eecea66c6893080baaeb96dc0df9ef144e04`。依既有五種 `avatarType` 增加五種眼型比例與眼瞼曲線，並與 PR #33 的五種臉型輪廓連動；不新增 appearance JSON 欄位、不改 Supabase RPC／schema／RLS／migration。
+- Actions #247（run ID `46217052471`）對上述程式提交成功：Node tests **93 passed／0 failed**；Three.js 語法、Supabase Edge Function 語法、首頁 import map JSON 與 inline JavaScript parse 均通過。正式發布 job **skipped**，沒有 Pages artifact 或正式部署。
+- PR #34「修正 GitHub Pages 發布文件並加入安全回歸測試」仍 Open、Ready for review、mergeable=true；最新 Actions #246（run ID `46097098444`）為 94 passed／0 failed。文件修正尚未進入 main。
+- Repository API 回報 `main.protected=false`，rulesets 清單為空；branch protection 詳細端點回傳 403，production Environment 清單端點目前無法由此連線讀取。因此目前**不能確認 main／production 已有強制保護或 Required reviewers**；合併與正式發布前應由管理員在 GitHub Settings 核實並設定。
+- 本批只修改 PR #33 的角色模型、回歸測試、README 與 3D Roadmap；未修改玩家資料、星塵、服裝所有權或 Supabase 設定，不新增 NPC／假玩家，不合併 PR、不更新 main、不發布正式網站。
+- 自動測試不等於真實 WebGL 美術驗收；眼型比例、正面／斜側面自然度、髮型遮擋與手機橫向 FPS 仍待管理員私有預覽檢查。
+
+
 ## 2026-11-27 最新主線、已確認公開版與角色臉型候選
 
 - GitHub `main` 最新 HEAD：`31bb68aec5a33c284759f48fba23353a0c193989`，為 PR #31「升級星夢城堡、旋轉木馬與摩天輪高細節模型」的合併 commit（2026-11-26）。
