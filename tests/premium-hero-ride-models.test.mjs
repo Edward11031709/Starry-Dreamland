@@ -106,7 +106,7 @@ test("the new ride palette harmonizes saturated colours without replacing author
 
 test("the upgraded castle has a broad rectangular collider with a clear front doorway",()=>{
   assert.match(source,/halfWidth:10\.2,halfDepth:7\.7/);
-  assert.match(source,//entryGapHalfWidth:2\.6,entryGapDepth:3\.7//);
+  assert.match(source,/entryGapHalfWidth:2\\.6,entryGapDepth:3\\.7/);
   assert.match(collision,/const doorway=Number\.isFinite\(collider\.entryGapHalfWidth\)/);
   assert.match(collision,/return inside&&!doorway/);
   assert.ok(source.includes("addContactShadow(0,-18.2,22.4,17.4,0.79)"));
