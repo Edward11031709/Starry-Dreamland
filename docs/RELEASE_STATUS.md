@@ -1,17 +1,17 @@
 # 星夢樂園版本與發布狀態
 
-## 2026-11-30：停用 main push 自動發布（候選分支，尚未合併）
+## 2026-11-30：停用 main push 自動發布（PR #38 候選，尚未合併）
 
-- 最新 main HEAD：`c42701c177371924e416dd4489c9753e52ca6a46`。該版本的 `.github/workflows/pages.yml` 仍含 `push: branches: [main]`，且 deploy 條件允許 owner main push 自動部署；與使用者最新明確要求不符。
-- PR #37 已關閉，禮服曲面摺線移植 commit 已進入 main；PR #36「重製月見神域和風場景與動漫旅人角色」仍為重大美術候選，尚待桌機／手機橫向 WebGL 驗收。PR #27 仍開啟且分支已嚴重分歧。
-- 本次政策修正候選位於 `feature/manual-only-production-release-20261130-r2`，以最新 main SHA 建立；正式 Pages workflow 僅保留 `workflow_dispatch`，另設獨立 `ci.yml` 供 PR 與開發分支測試；dispatch 必須填入 `approved_commit_sha`，deploy 會比對 `github.sha`，不一致即跳過。
-- 候選分支未建立 PR，因目前 main 的舊 Pages workflow 仍會在 pull_request 事件啟動；為避免本次自動化觸發 production workflow，暫時只保留可審查的開發分支。
-- 本次 main 更新 c42701 之後，舊 workflow 的 main-push 部署條件可能符合執行條件；目前 GitHub 連線無法取得 push-triggered workflow runs，combined status 無狀態，因此**無法確認是否曾自動部署**。不得把 main HEAD 當作公開網站 SHA。
-- 最新文件記載的最近一次可確認成功正式 Pages 部署仍為 Actions #185（run ID `45029236953`，2026-11-22），來源 SHA：`549443d377c5db5e1ad9abb6f045bc90311eeec0`；公開 `release.json` 本次未能讀取。
-- 正式發布 workflow／開發 CI／文件安全規則的核心提交：`c6dd005b36bf2c7373765768857e00d190b12a02`；後續測試紀錄更新提交：`38a3ebd24d4fe745eaaa0fd32a7f801c256dca5e`。
-- 本地隔離驗證：發布安全 Node regression tests **5 passed／0 failed**；`node --check` 通過；PyYAML 對候選 `pages.yml` 與 `ci.yml` 均可解析。這是發布政策的定向測試，不等同整個 Repository 的完整 Node test suite。
-- GitHub connector 的 commit status 與 PR-triggered run 查詢沒有回傳這個 feature push 的 Actions 狀態；因此不宣稱 GitHub Actions 已通過，也不提供不存在的 artifact 連結。
-- 本候選不修改 Supabase schema／RLS／RPC／migration、正式玩家資料、星塵或服裝所有權；不執行正式部署。
+- 最新 main HEAD：`c42701c177371924e416dd4489c9753e52ca6a46`，commit 時間 2026-11-30 03:01:27 UTC。
+- main 目前的 `.github/workflows/pages.yml` 仍含 `push: branches: [main]`，且 deploy 條件允許 owner 的 main push 自動部署；PR #38 尚未合併，因此這項舊行為仍存在。
+- GitHub Actions run #263（run ID `46344435138`）於 2026-11-30 03:01:30 UTC 由 main push 觸發，SHA 為 `c42701c177371924e416dd4489c9753e52ca6a46`；validate 與正式 Pages deploy jobs 均成功。這是本次自動化執行前已發生的最新成功正式部署紀錄，不是本次執行觸發。
+- 最近一次成功的手動 `workflow_dispatch` 仍為 Actions #185（run ID `45029236953`，2026-11-22），來源 SHA：`549443d377c5db5e1ad9abb6f045bc90311eeec0`。因此須區分：#185 是最近一次成功的人工手動發布；#263 是目前 Actions 記錄中更新的實際成功部署，但由 main push 自動觸發。
+- 公開網站 `release.json` 無法由目前連線讀取，故尚未完成公開檔案二次核對；目前以 #263 的成功 deploy job 與 run SHA 作為最近可確認的部署來源，不宣稱已直接驗證公開檔案內容。
+- 政策修正候選分支：`feature/manual-only-production-release-20261130-r2`，建立於最新 main，PR #38 已建立，base 為 `main`，PR 建立時 HEAD 為 `5dd61b77beaffa176f5b7912ee715fb12fd51376`；比較結果 ahead 23／behind 0。PR #38 為 Open、Ready for review、mergeable=true，尚未合併。
+- 候選將正式 Pages workflow 限定為 `workflow_dispatch`，並要求使用者提供 `approved_commit_sha`、`confirm_release=true`；deploy 再驗證 actor、main ref 與核准 SHA。獨立 `ci.yml` 只驗證 PR 與 dev／feature 分支，不具 Pages 部署權限。
+- 分支 Actions #15（run ID `46345192055`）與 PR Actions #16（run ID `46346003972`）均成功；最新已完成 PR CI 的 Node tests 為 **99 passed／0 failed**。CI 未產生預覽 artifact；本候選尚無可分享的 Actions artifact。
+- Repository branch metadata 回報 `main.protected=false`，rulesets API 回傳空清單；branch protection 詳細端點回傳 403，production Environment 清單無法由目前連線讀取。因此 main／production 的強制保護仍未獲完整核實。
+- 本次只更新開發分支／PR 與文件；沒有合併 PR、推送 main、觸發 production workflow、修改 Pages Settings、執行 Supabase migration、寫入正式玩家資料或調整星塵。
 
 ---
 
