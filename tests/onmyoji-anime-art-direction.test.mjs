@@ -51,7 +51,7 @@ test("the park contains a moon disc and layered spirit mist while retaining the 
   const environment=section("function buildEnvironment(scene) {","function createParkMotes(");
   assert.match(environment,/MoonlitShrineMoon/);
   assert.match(environment,/new THREE\.SphereGeometry\(7\.2,48,32\)/);
-  assert.match(environment,/Moonlit/S);
+  assert.match(environment,/Moonlit/);
   assert.match(environment,/const mist=new THREE\.Mesh/);
   assert.match(environment,/0x8d7fae/);
 });
