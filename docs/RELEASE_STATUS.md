@@ -1,3 +1,17 @@
+# 星夢樂園版本與發布狀態
+
+## 2026-11-30：停用 main push 自動發布（候選分支，尚未合併）
+
+- 最新 main HEAD：`c42701c177371924e416dd4489c9753e52ca6a46`。該版本的 `.github/workflows/pages.yml` 仍含 `push: branches: [main]`，且 deploy 條件允許 owner main push 自動部署；與使用者最新明確要求不符。
+- PR #37 已關閉，禮服曲面摺線移植 commit 已進入 main；PR #36「重製月見神域和風場景與動漫旅人角色」仍為重大美術候選，尚待桌機／手機橫向 WebGL 驗收。PR #27 仍開啟且分支已嚴重分歧。
+- 本次政策修正候選位於 `feature/manual-only-production-release-20261130-r2`，以最新 main SHA 建立；正式 Pages workflow 僅保留 `workflow_dispatch`，另設獨立 `ci.yml` 供 PR 與開發分支測試。
+- 候選分支未建立 PR，因目前 main 的舊 Pages workflow 仍會在 pull_request 事件啟動；為避免本次自動化觸發 production workflow，暫時只保留可審查的開發分支。
+- 本次 main 更新 c42701 之後，舊 workflow 的 main-push 部署條件可能符合執行條件；目前 GitHub 連線無法取得 push-triggered workflow runs，combined status 無狀態，因此**無法確認是否曾自動部署**。不得把 main HEAD 當作公開網站 SHA。
+- 最新文件記載的最近一次可確認成功正式 Pages 部署仍為 Actions #185（run ID `45029236953`，2026-11-22），來源 SHA：`549443d377c5db5e1ad9abb6f045bc90311eeec0`；公開 `release.json` 本次未能讀取。
+- 本候選不修改 Supabase schema／RLS／RPC／migration、正式玩家資料、星塵或服裝所有權；不執行正式部署。
+
+---
+
 ## 2026-11-30：舊 PR #27 獨立禮服摺線移植
 
 - PR #27 分支與 main 分歧（ahead 7／behind 59），未直接合併。
@@ -5,7 +19,7 @@
 - 以既有 robeProfile 的曲面插值建立摺線，沒有變更外觀保存欄位、帳號、Supabase、星塵、服裝持有權或角色動畫。
 - 新增結構測試確認四道摺線隨旅人模型建立；需以此新分支 CI 為準，不沿用過期 PR #27 的舊 CI 結果。
 - PR #27 在新 PR 成功整合後可關閉並保留歷史紀錄；其餘重大月見神域改版仍由 PR #36 獨立等待使用者驗收。
-- 本項屬既有角色服裝的局部低風險細節補強，合併後可依 owner-only main push workflow 例行自動發布。
+- 本項已出現在 main @ `c42701c177371924e416dd4489c9753e52ca6a46`；合併／更新 main 不代表公開網站已更新。正式發布仍須使用者明確批准後，由使用者本人手動執行 `workflow_dispatch`。
 -# 星夢樂園版本與發布狀態
 
 ## 2026-11-30：PR #33 已合併與例行自動發布政策候選
