@@ -133,9 +133,9 @@ Supabase stores player profiles and game records. Email sign-up/sign-in, sign-ou
 
 ## Deployment
 
-The repository separates development CI from production publishing. Pull requests and `dev/*` / `feature/*` pushes run validation only. The GitHub Pages production workflow is triggered only by a manual `workflow_dispatch` on `main`, after the owner has explicitly reviewed and approved the exact candidate commit. Merging a PR or updating `main` never publishes automatically. Three.js is loaded from a pinned CDN version; if the CDN is unavailable, the game cards still provide access to the games.
+The repository separates development CI from production publishing. Pull requests and `dev/*` / `feature/*` pushes run validation only. The GitHub Pages production workflow is triggered only by a manual `workflow_dispatch` on `main`, after the owner has explicitly reviewed and approved the exact candidate commit. The owner must provide that exact `approved_commit_sha`; deployment is skipped if it no longer matches `github.sha`. Merging a PR or updating `main` never publishes automatically. Three.js is loaded from a pinned CDN version; if the CDN is unavailable, the game cards still provide access to the games.
 
-**所有正式發布都必須由使用者檢查並明確批准指定候選 commit，之後由 Repository owner 在 GitHub Actions 手動執行 `workflow_dispatch`，選擇 `main` 並設定 `confirm_release=true`。** PR、開發分支 push、合併 PR 或更新 `main` 均不會自動發布。
+**所有正式發布都必須由使用者檢查並明確批准指定候選 commit，之後由 Repository owner 在 GitHub Actions 手動執行 `workflow_dispatch`，選擇 `main`、填入相同的 `approved_commit_sha` 並設定 `confirm_release=true`；SHA 不相符時部署會跳過。** PR、開發分支 push、合併 PR 或更新 `main` 均不會自動發布。
 
 ## Deferred idea: Anomaly / horror-world mode
 
