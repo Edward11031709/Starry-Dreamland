@@ -2,43 +2,58 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
-const workflow = readFileSync(new URL("../.github/workflows/pages.yml", import.meta.url), "utf8");
-const deploy = workflow.slice(workflow.indexOf("\n  deploy:"));
+const pages = readFileSync(new URL("../.github/workflows/pages.yml", import.meta.url), "utf8");
+const ci = readFileSync(new URL("../.github/workflows/ci.yml", import.meta.url), "utf8");
 const guide = readFileSync(new URL("../docs/GITHUB_PAGES_DEPLOYMENT_zh-TW.md", import.meta.url), "utf8");
 const checklist = readFileSync(new URL("../docs/RELEASE_CHECKLIST_zh-TW.md", import.meta.url), "utf8");
+const agent = readFileSync(new URL("../AGENT.md", import.meta.url), "utf8");
 
-test("PRs validate but do not directly publish the public site", () => {
-  assert.match(workflow, /pull_request:\s*\n\s*branches:\s*\[main\]/);
-  assert.match(deploy, /needs:\s*validate/);
-  assert.match(deploy, /github\.event_name == 'push'/);
-  assert.match(deploy, /github\.ref == 'refs\/heads\/main'/);
-  assert.match(deploy, /github\.actor == 'Edward11031709'/);
+function triggerBlock(source) {
+  const match = source.match(/^on:\n([\s\S]*?)(?=^permissions:)/m);
+  assert.ok(match, "workflow must declare an on: block before permissions");
+  return match[1];
+}
+
+test("production Pages workflow is manual-dispatch only", () => {
+  const triggers = triggerBlock(pages);
+  assert.match(triggers, /^  workflow_dispatch:/m);
+  assert.doesNotMatch(triggers, /^  (?:push|pull_request|schedule|workflow_run):/m);
+  assert.match(triggers, /confirm_release:[\s\S]*?default: false/);
+  assert.match(pages, /github\.event_name == 'workflow_dispatch'/);
+  assert.match(pages, /github\.ref == 'refs\/heads\/main'/);
+  assert.match(pages, /github\.actor == 'Edward11031709'/);
+  assert.match(pages, /inputs\.confirm_release == true/);
+  assert.doesNotMatch(pages, /github\.event_name == 'push'/);
 });
 
-test("routine publishing is limited to owner pushes on main after validation", () => {
-  assert.match(workflow, /push:\s*\n\s*branches:\s*\[main\]/);
-  assert.match(deploy, /github\.event_name == 'push'[\s\S]*github\.actor == 'Edward11031709'/);
-  assert.match(deploy, /needs:\s*validate/);
+test("development CI validates PRs and dev/feature pushes without Pages deployment permissions", () => {
+  const triggers = triggerBlock(ci);
+  assert.match(triggers, /^  pull_request:/m);
+  assert.match(triggers, /^  push:/m);
+  assert.match(triggers, /'dev\/\*\*'/);
+  assert.match(triggers, /'feature\/\*\*'/);
+  assert.doesNotMatch(ci, /actions\/deploy-pages/);
+  assert.doesNotMatch(ci, /^\s+pages:\s*write/m);
+  assert.doesNotMatch(ci, /^\s+id-token:\s*write/m);
+  assert.doesNotMatch(ci, /name:\s*production/);
 });
 
-test("manual redeployment remains owner-confirmed and main-only", () => {
-  assert.match(workflow, /workflow_dispatch:/);
-  assert.match(deploy, /github\.event_name == 'workflow_dispatch'/);
-  assert.match(deploy, /github\.ref == 'refs\/heads\/main'/);
-  assert.match(deploy, /inputs\.confirm_release == true/);
-  assert.match(deploy, /environment:\s*\n\s*name:\s*production/);
+test("the two workflows are separated by responsibility", () => {
+  assert.match(ci, /node --test tests\/\*\.test\.mjs/);
+  assert.match(pages, /actions\/deploy-pages@/);
+  assert.doesNotMatch(triggerBlock(pages), /^  push:/m);
 });
 
-test("documents distinguish routine updates from major changes requiring user acceptance", () => {
-  assert.match(guide, /日常低風險更新/);
-  assert.match(guide, /重大變更/);
-  assert.match(guide, /明確批准/);
-  assert.match(checklist, /重大變更（必須先人工測試）/);
-  assert.match(checklist, /使用者明確批准/);
+test("agent and release documents prohibit automation from merging or publishing", () => {
+  assert.match(agent, /不得合併 PR、推送.{0,12}main.{0,30}觸發 production workflow/);
+  assert.match(agent, /正式發布只有在使用者檢查並明確批准指定 commit SHA 後/);
+  assert.match(guide, /正式發布：只允許使用者手動觸發/);
+  assert.match(guide, /自動化不得合併/);
+  assert.match(checklist, /正式發布（只能由使用者手動執行）/);
 });
 
-test("release guides never instruct direct uploads or commits to main", () => {
+test("release guides never instruct direct uploads or auto publication", () => {
   assert.doesNotMatch(guide, /Add file\s*→\s*Upload files/);
-  assert.doesNotMatch(guide, /Commit changes[\s\S]{0,80}main/);
-  assert.doesNotMatch(checklist, /上傳至 main 分支根目錄/);
+  assert.doesNotMatch(guide, /push.*main.*部署/i);
+  assert.doesNotMatch(checklist, /自動化.*觸發 production workflow/);
 });
