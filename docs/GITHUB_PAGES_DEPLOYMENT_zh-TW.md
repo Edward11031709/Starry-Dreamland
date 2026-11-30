@@ -15,7 +15,7 @@
 - `.github/workflows/pages.yml` 只接受 `workflow_dispatch`，不得加入 `push`、`pull_request`、排程或其他自動觸發條件。
 - 使用者必須先檢查完整候選 SHA、PR diff、CI、私有預覽及測試限制，並明確批准該候選版本。
 - 使用者本人決定是否將已批准 PR 合併到 `main`；自動化不得合併。
-- 使用者本人再從 GitHub Actions 手動執行正式發布，選擇 `main` 並將 `confirm_release=true`。
+- 使用者本人再從 GitHub Actions 手動執行正式發布，選擇 `main`、填入已批准的完整 `approved_commit_sha` 並將 `confirm_release=true`；若 main HEAD 已變動，deploy job 不得執行。
 - deploy job 必須驗證事件為 `workflow_dispatch`、actor 為 `Edward11031709`、ref 為 `refs/heads/main`，且通過 GitHub `production` Environment 審核。
 - Required reviewers 與允許部署分支須從 GitHub Settings 實際確認；不能只因 YAML 引用了 Environment 就聲稱已受保護。
 
