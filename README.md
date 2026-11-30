@@ -133,9 +133,9 @@ Supabase stores player profiles and game records. Email sign-up/sign-in, sign-ou
 
 ## Deployment
 
-The repository contains a GitHub Actions Pages workflow. Routine updates merged by owner Edward11031709 publish automatically after main validation succeeds; major visual or gameplay changes remain behind user testing and approval. Three.js is loaded from a pinned CDN version; if the CDN is unavailable, the game cards still provide access to the games.
+The repository separates development CI from production publishing. Pull requests and `dev/*` / `feature/*` pushes run validation only. The GitHub Pages production workflow is triggered only by a manual `workflow_dispatch` on `main`, after the owner has explicitly reviewed and approved the exact candidate commit. Merging a PR or updating `main` never publishes automatically. Three.js is loaded from a pinned CDN version; if the CDN is unavailable, the game cards still provide access to the games.
 
-**一般低風險更新**在 owner `Edward11031709` 合併至 `main` 且驗證成功後會自動發布；重大角色／場景／玩法改版須先由使用者測試批准。PR 事件本身不部署；手動重新發布仍須 owner 在 GitHub Actions 的「星夢樂園檢查與正式發布」選擇 `main` 並設定 `confirm_release=true`。
+**所有正式發布都必須由使用者檢查並明確批准指定候選 commit，之後由 Repository owner 在 GitHub Actions 手動執行 `workflow_dispatch`，選擇 `main` 並設定 `confirm_release=true`。** PR、開發分支 push、合併 PR 或更新 `main` 均不會自動發布。
 
 ## Deferred idea: Anomaly / horror-world mode
 
