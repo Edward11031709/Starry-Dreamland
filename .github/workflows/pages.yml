@@ -3,6 +3,8 @@ name: 星夢樂園檢查與正式發布
 on:
   pull_request:
     branches: [main]
+  push:
+    branches: [main]
   workflow_dispatch:
     inputs:
       confirm_release:
@@ -63,9 +65,11 @@ jobs:
           NODE
 
   deploy:
-    name: 管理員確認後發布正式版
+    name: 擁有者核准的主線正式發布
     needs: validate
-    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && github.actor == 'Edward11031709' && inputs.confirm_release == true
+    if: >-
+      (github.event_name == 'push' && github.ref == 'refs/heads/main' && github.actor == 'Edward11031709') ||
+      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && github.actor == 'Edward11031709' && inputs.confirm_release == true)
     permissions:
       contents: read
       pages: write
