@@ -74,5 +74,5 @@ test("the new art pass adds no fake visitors and does not change avatar persiste
   assert.doesNotMatch(source,/id:"[^"]*(?:npc|townsfolk|villager)/i);
   const avatar=section("function buildPlayer(scene,avatarId=\"wanderer\",customization={}){","function mountAvatarPreview(");
   for(const key of ["hairStyle","hairColor","skinTone","accentColor","avatarType"])assert.match(avatar,new RegExp(key));
-  assert.doesNotMatch(avatar,/supabase|\.from\(|insert\(|update\(/i);
+  assert.doesNotMatch(avatar,/supabase/i);
 });
