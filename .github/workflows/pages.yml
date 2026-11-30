@@ -3,6 +3,10 @@ name: 星夢樂園正式發布
 on:
   workflow_dispatch:
     inputs:
+      approved_commit_sha:
+        description: 已檢查並批准的 40 位 commit SHA，必須等於目前 main HEAD
+        required: true
+        type: string
       confirm_release:
         description: 我已檢查指定 main 版本並明確批准發布到公開網站
         required: true
@@ -67,7 +71,8 @@ jobs:
       github.event_name == 'workflow_dispatch' &&
       github.ref == 'refs/heads/main' &&
       github.actor == 'Edward11031709' &&
-      inputs.confirm_release == true
+      inputs.confirm_release == true &&
+      inputs.approved_commit_sha == github.sha
     permissions:
       contents: read
       pages: write
@@ -79,6 +84,11 @@ jobs:
     steps:
       - name: 下載已核准的 main 版本
         uses: actions/checkout@v6
+
+      - name: 再次核對使用者批准的 commit SHA
+        env:
+          APPROVED_COMMIT_SHA: ${{ inputs.approved_commit_sha }}
+        run: test "$APPROVED_COMMIT_SHA" = "$GITHUB_SHA"
 
       - name: 設定 GitHub Pages
         uses: actions/configure-pages@v5
