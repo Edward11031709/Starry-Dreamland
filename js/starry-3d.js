@@ -1106,69 +1106,50 @@ function addCrystal(parent, x, y, z, size, color) {
 }
 
 function createTree(parent,x,z,scale,materials){
- const tree=new THREE.Group();tree.position.set(x,0.62,z);tree.scale.setScalar(scale);parent.add(tree);
- const wood=materials.wood||makeMaterial(0x3b2e4c,0.84,0.12);
- const foliageA=materials.foliageA||makeMaterial(0x405775,0.95,0.02);
- const silver=materials.silverMetal||makeMaterial(0xb8c9e2,0.3,0.52);
- const gold=materials.gold||makeMaterial(0xe9d09a,0.28,0.52);
- addMesh(tree,new THREE.CylinderGeometry(0.42,0.5,0.14,24),materials.darkStone,[0,0.07,0]);
- const rootRing=addMesh(tree,new THREE.TorusGeometry(0.39,0.035,8,48),gold,[0,0.16,0]);rootRing.rotation.x=Math.PI/2;
- const trunkProfile=[
-  new THREE.Vector2(0,0),new THREE.Vector2(0.16,0),new THREE.Vector2(0.2,0.35),
-  new THREE.Vector2(0.14,0.82),new THREE.Vector2(0.12,1.25),new THREE.Vector2(0.15,1.68),
-  new THREE.Vector2(0.1,2.08),new THREE.Vector2(0.045,2.34),new THREE.Vector2(0,2.42)
- ];
- addMesh(tree,new THREE.LatheGeometry(trunkProfile,16),wood,[0,0.14,0]);
-
- // Five sculpted structural limbs share one instanced draw call.
- const branchGeometry=new THREE.CylinderGeometry(0.035,0.065,1.25,7);
- const branches=new THREE.InstancedMesh(branchGeometry,silver,5);
- const branchDummy=new THREE.Object3D();
- for(let branch=0;branch<5;branch++){
-  const angle=branch/5*Math.PI*2+0.24;
-  const from=new THREE.Vector3(0,1.15,0);
-  const to=new THREE.Vector3(Math.cos(angle)*0.92,1.94,Math.sin(angle)*0.92);
+ const tree=new THREE.Group();
+ tree.name="MoonlitSakuraTree";tree.position.set(x,0.62,z);tree.scale.setScalar(scale);parent.add(tree);
+ const wood=materials.wood||makeMaterial(0x33202b,0.88,0.08);
+ const bark=makeMaterial(0x3c2636,0.88,0.05);
+ const gold=materials.gold||makeMaterial(0xd9bd8a,0.32,0.52);
+ addMesh(tree,new THREE.CylinderGeometry(0.44,0.54,0.15,24),materials.darkStone,[0,0.075,0]);
+ const rootRing=addMesh(tree,new THREE.TorusGeometry(0.4,0.026,7,48),gold,[0,0.16,0]);rootRing.rotation.x=Math.PI/2;
+ const trunkProfile=[new THREE.Vector2(0,0),new THREE.Vector2(0.16,0),new THREE.Vector2(0.2,0.42),new THREE.Vector2(0.15,0.9),new THREE.Vector2(0.12,1.35),new THREE.Vector2(0.18,1.78),new THREE.Vector2(0.12,2.08),new THREE.Vector2(0.05,2.42),new THREE.Vector2(0,2.55)];
+ addMesh(tree,new THREE.LatheGeometry(trunkProfile,18),wood,[0,0.14,0]);
+ // Eight branching boughs support an uneven, layered canopy rather than geometric topiary.
+ const branchGeometry=new THREE.CylinderGeometry(0.035,0.07,1.25,8);
+ const branches=new THREE.InstancedMesh(branchGeometry,bark,8),dummy=new THREE.Object3D();
+ for(let i=0;i<8;i++){
+  const angle=i/8*Math.PI*2+0.18,from=new THREE.Vector3(0,1.05,0);
+  const to=new THREE.Vector3(Math.cos(angle)*(1.05+(i%2)*0.22),2.15+(i%3)*0.16,Math.sin(angle)*(1+(i%2)*0.18));
   const direction=to.clone().sub(from);
-  branchDummy.position.copy(from).add(to).multiplyScalar(0.5);
-  branchDummy.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),direction.clone().normalize());
-  branchDummy.scale.set(1,direction.length()/1.25,1);
-  branchDummy.updateMatrix();
-  branches.setMatrixAt(branch,branchDummy.matrix);
+  dummy.position.copy(from).add(to).multiplyScalar(0.5);
+  dummy.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),direction.clone().normalize());
+  dummy.scale.set(1,direction.length()/1.25,1);dummy.updateMatrix();branches.setMatrixAt(i,dummy.matrix);
  }
- branches.instanceMatrix.needsUpdate=true;
- branches.castShadow=false;branches.receiveShadow=true;
- tree.add(branches);
-
- // Six overlapping foliage masses share one instanced batch, with per-instance colour variation.
- const canopyGeometry=new THREE.DodecahedronGeometry(0.72,1);
- const canopyInstances=new THREE.InstancedMesh(canopyGeometry,foliageA,6);
- const canopyClusters=[
-  {position:[0,1.94,0],scale:[1.22,0.78,1.12],rotation:0.12,color:0x405775},
-  {position:[-0.58,1.65,0.04],scale:[0.76,0.72,0.83],rotation:0.4,color:0x526184},
-  {position:[0.56,1.67,-0.06],scale:[0.78,0.7,0.82],rotation:-0.34,color:0x756b98},
-  {position:[0,1.54,0.58],scale:[0.82,0.68,0.72],rotation:0.22,color:0x56658a},
-  {position:[0.08,1.62,-0.58],scale:[0.78,0.7,0.74],rotation:-0.28,color:0x405775},
-  {position:[0,2.36,0],scale:[0.68,0.7,0.68],rotation:0.18,color:0x756b98}
- ];
- const canopyDummy=new THREE.Object3D();
- canopyClusters.forEach((cluster,index)=>{
-  canopyDummy.position.set(...cluster.position);
-  canopyDummy.rotation.set(0,cluster.rotation,0);
-  canopyDummy.scale.set(...cluster.scale);
-  canopyDummy.updateMatrix();
-  canopyInstances.setMatrixAt(index,canopyDummy.matrix);
-  canopyInstances.setColorAt(index,new THREE.Color(cluster.color));
- });
- canopyInstances.instanceMatrix.needsUpdate=true;
- if(canopyInstances.instanceColor)canopyInstances.instanceColor.needsUpdate=true;
- canopyInstances.castShadow=true;canopyInstances.receiveShadow=true;
- tree.add(canopyInstances);
-
- // A single orbital halo and crystal crown finish the recognisable moonlit tree silhouette.
- const halo=addMesh(tree,new THREE.TorusGeometry(0.62,0.022,6,56),gold,[0,2.18,0],[1.25,1,0.88],false,false);
- halo.rotation.x=Math.PI/2;halo.rotation.z=0.18;
- const crown=addMesh(tree,new THREE.OctahedronGeometry(0.17,1),materials.crystal||silver,[0,2.62,0],[0.68,1.45,0.68],null,false,false);
- crown.rotation.z=Math.PI/4;
+ branches.instanceMatrix.needsUpdate=true;branches.castShadow=true;branches.receiveShadow=true;tree.add(branches);
+ // Instanced blossom clusters use muted cherry, pearl, mauve and moon-lavender pigments.
+ const blossomGeometry=new THREE.IcosahedronGeometry(0.48,2);
+ const blossomMaterial=new THREE.MeshPhysicalMaterial({color:0xf0c5dc,roughness:0.78,metalness:0.01,sheen:0.7,sheenColor:new THREE.Color(0xe7c6ed),sheenRoughness:0.96,clearcoat:0.08,clearcoatRoughness:0.72});
+ const blossoms=new THREE.InstancedMesh(blossomGeometry,blossomMaterial,34);
+ const palette=[0xe5bfdc,0xd6c4eb,0xf0d8e3,0xc3c5e5,0xe9c8cf];
+ const clusters=[[0,2.45,0,1.4,0.82,1.15],[-0.8,2.18,0.25,1,0.78,0.95],[0.88,2.2,0.1,1.05,0.8,0.96],[0,2.14,0.82,1.06,0.78,0.95],[-0.12,2.2,-0.82,1,0.8,0.94],[0.08,3.02,0,0.94,0.72,0.9],[-1.15,2.62,-0.22,0.72,0.68,0.75],[1.16,2.6,-0.18,0.74,0.67,0.78]];
+ for(let i=0;i<34;i++){
+  const c=clusters[i%clusters.length],layer=Math.floor(i/clusters.length),angle=i*2.3999632297;
+  const spread=layer===0?0:0.14+layer*0.035,px=c[0]+Math.cos(angle)*spread,py=c[1]+Math.sin(angle*1.7)*spread*0.55,pz=c[2]+Math.sin(angle)*spread;
+  dummy.position.set(px,py,pz);dummy.rotation.set(angle*0.24,angle*0.36,angle*0.16);
+  const size=0.72+(i%5)*0.085;dummy.scale.set(c[3]*size,c[4]*size,c[5]*size);dummy.updateMatrix();
+  blossoms.setMatrixAt(i,dummy.matrix);blossoms.setColorAt(i,new THREE.Color(palette[i%palette.length]));
+ }
+ blossoms.instanceMatrix.needsUpdate=true;if(blossoms.instanceColor)blossoms.instanceColor.needsUpdate=true;
+ blossoms.castShadow=true;blossoms.receiveShadow=true;tree.add(blossoms);
+ // A few drifting petals sit within the canopy and remain one light instanced batch.
+ const petalGeometry=new THREE.SphereGeometry(0.045,8,6),petalMaterial=new THREE.MeshBasicMaterial({color:0xf0c7e1,transparent:true,opacity:0.72});
+ const petals=new THREE.InstancedMesh(petalGeometry,petalMaterial,8);
+ for(let i=0;i<8;i++){
+  const a=i/8*Math.PI*2;dummy.position.set(Math.cos(a)*1.35,1.62+(i%3)*0.18,Math.sin(a)*1.3);
+  dummy.rotation.set(a,0,a*0.3);dummy.scale.set(1.8,0.55,1);dummy.updateMatrix();petals.setMatrixAt(i,dummy.matrix);
+ }
+ petals.instanceMatrix.needsUpdate=true;tree.add(petals);
  return tree;
 }
 
@@ -1468,71 +1449,52 @@ function buildObservatory(scene, x, y, z, materials) {
 }
 
 function buildEntranceGate(scene,materials){
-  const gate=new THREE.Group();gate.position.set(0,0.78,45.0);scene.add(gate);
-  [-3.15,3.15].forEach((x,index)=>{
-    addMesh(gate,new THREE.CylinderGeometry(0.33,0.43,4.0,20),materials.darkStone,[x,1.96,0]);
-    addMesh(gate,new THREE.CylinderGeometry(0.53,0.56,0.22,20),materials.gold,[x,0.18,0]);
-    addMesh(gate,new THREE.CylinderGeometry(0.42,0.42,0.13,20),materials.trim,[x,0.34,0]);
-    addMesh(gate,new THREE.CylinderGeometry(0.47,0.47,0.16,20),materials.gold,[x,3.86,0]);
-    addMesh(gate,new THREE.TorusGeometry(0.35,0.045,8,32),materials.trim,[x,3.78,0]);
-    addMesh(gate,new THREE.OctahedronGeometry(0.23,1),materials.crystal,[x,4.18,0],[0.74,1.28,0.74],false,false);
-    for(let k=0;k<3;k++){
-      const stripe=addMesh(gate,new THREE.BoxGeometry(0.055,2.65,0.06),materials.gold,[x+(k-1)*0.13,2.0,0.39],null,false,false);
-    }
-  });
-  // Two nested illuminated arches replace the heavy rectangular lintel.
-  // Repeat the castle's pointed lancet profile at the park threshold so the
-  // entrance gate and keep share one architectural silhouette.
-  const outer=addMesh(gate,new THREE.TubeGeometry(
-    makeLancetArchCurve(0,3.72,0,6.24,3.05),88,0.2,12,false),
-    materials.trim,null,null,false,false);
-  const inner=addMesh(gate,new THREE.TubeGeometry(
-    makeLancetArchCurve(0,3.72,-0.04,5.72,2.78),80,0.075,10,false),
-    materials.gold,null,null,false,false);
-  const innerGlow=addMesh(gate,new THREE.TubeGeometry(
-    makeLancetArchCurve(0,3.72,-0.08,5.28,2.55),72,0.028,8,false),
-    materials.crystal,null,null,false,false);
-  const keystone=addMesh(gate,new THREE.OctahedronGeometry(0.48,1),materials.crystal,[0,6.9,0.05],[0.8,1.45,0.8],false,false);
-  keystone.rotation.z=Math.PI/4;
-  addMesh(gate,new THREE.TorusGeometry(0.7,0.045,8,48),materials.gold,[0,6.18,0.05]);
-  const title=makeLabelSprite({title:"星夢夜遊園",subtitle:"STAR DREAMLAND · NIGHT PARK"});
-  if(title){title.position.set(0,5.48,0.28);title.scale.set(5.45,1.42,1);gate.add(title)}
-  [-2.25,2.25].forEach(x=>{
-    const light=new THREE.PointLight(PALETTE.gold,7,5,2);light.position.set(x,3.2,0.55);gate.add(light);
-  });
-  const crownLight=new THREE.PointLight(PALETTE.violet,12,8,2);crownLight.position.set(0,5.8,-0.1);gate.add(crownLight);
-  // Sculpted side chapels and broad entry treads give the threshold a ceremonial scale.
-  [-1,1].forEach(side=>{
-    const wing=new THREE.Group();wing.position.set(side*4.18,0.12,-0.08);gate.add(wing);
-    addMesh(wing,new THREE.BoxGeometry(2.15,1.22,0.56),materials.wall,[0,0.72,0]);
-    addMesh(wing,new THREE.BoxGeometry(2.28,0.13,0.68),materials.gold,[0,1.37,0]);
-    addMesh(wing,new THREE.BoxGeometry(2.1,0.08,0.62),materials.trim,[0,0.14,0]);
-    for(let bay=0;bay<3;bay++){
-      const bx=(bay-1)*0.62;
-      makeWindow(wing,bx,0.79,0.3,0.27,0.62,materials.lampGlow);
-      addMesh(wing,new THREE.BoxGeometry(0.035,0.68,0.08),materials.gold,[bx,0.77,0.36],null,false,false);
-    }
-    addTower(wing,0,0,1.42,2.25,0.34,materials,true);
-    addMesh(wing,new THREE.BoxGeometry(2.34,0.11,0.72),materials.darkStone,[0,0.12,0],null,false,false);
-  });
-  // Low approach treads extend toward the outer arrival side; the main walking line remains open.
-  for(let step=0;step<4;step++){
-    const width=7.2+step*0.72,depth=0.48;
-    addMesh(gate,new THREE.BoxGeometry(width,0.105,depth),step%2?materials.top:materials.darkStone,
-      [0,0.08-step*0.035,0.48+step*0.49],null,false,true);
-    addMesh(gate,new THREE.BoxGeometry(width-0.16,0.018,0.045),materials.gold,
-      [0,0.14-step*0.035,0.68+step*0.49],null,false,false);
-  }
-  addMesh(gate,new THREE.CylinderGeometry(0.94,0.98,0.055,64),materials.darkStone,[0,0.2,2.78],null,false,true);
-  const sealRing=addMesh(gate,new THREE.TorusGeometry(0.82,0.035,8,72),materials.gold,[0,0.24,2.78],null,false,false);
-  sealRing.rotation.x=Math.PI/2;
-  for(let ray=0;ray<8;ray++){
-    const a=ray/8*Math.PI*2;
-    const sealGem=addMesh(gate,new THREE.OctahedronGeometry(0.12,0),ray%2?materials.crystal:materials.silverMetal,
-      [Math.cos(a)*0.62,0.25,2.78+Math.sin(a)*0.62],[0.68,0.25,1.45],null,false,false);
-    sealGem.rotation.y=a;
-  }
-  return gate;
+ const gate=new THREE.Group();gate.name="MoonlitToriiEntrance";gate.position.set(0,0.78,45);scene.add(gate);
+ const vermilion=makeMaterial(0x711f36,0.42,0.22,{clearcoat:0.82,clearcoatRoughness:0.18});
+ const blackLacquer=makeMaterial(0x211729,0.4,0.28,{clearcoat:0.86});
+ const ivory=makeMaterial(0xe9dfd0,0.68,0.02);
+ [-1,1].forEach(side=>{
+  const x=side*3.18;
+  addMesh(gate,new THREE.CylinderGeometry(0.28,0.42,4.15,24),vermilion,[x,2.08,0]);
+  addMesh(gate,new THREE.CylinderGeometry(0.48,0.53,0.22,24),materials.darkStone,[x,0.18,0]);
+  addMesh(gate,new THREE.CylinderGeometry(0.43,0.43,0.12,24),materials.gold,[x,0.34,0]);
+  addMesh(gate,new THREE.CylinderGeometry(0.43,0.46,0.15,24),blackLacquer,[x,4.03,0]);
+  addMesh(gate,new THREE.SphereGeometry(0.2,16,12),materials.gold,[x,4.17,0],[1,0.45,1],null,false,false);
+ });
+ addMesh(gate,new THREE.BoxGeometry(8,0.46,0.74),blackLacquer,[0,4.18,0]);
+ addMesh(gate,new THREE.BoxGeometry(7.48,0.12,0.82),vermilion,[0,3.87,0]);
+ const kasagi=new THREE.CatmullRomCurve3([new THREE.Vector3(-4.15,4.16,0),new THREE.Vector3(-3.45,4.28,0),new THREE.Vector3(-2.2,4.34,0),new THREE.Vector3(0,4.31,0),new THREE.Vector3(2.2,4.34,0),new THREE.Vector3(3.45,4.28,0),new THREE.Vector3(4.15,4.16,0)]);
+ addMesh(gate,new THREE.TubeGeometry(kasagi,72,0.17,10,false),materials.gold,null,null,false,false);
+ addMesh(gate,new THREE.BoxGeometry(6.9,0.25,0.42),vermilion,[0,3.55,0]);
+ addMesh(gate,new THREE.BoxGeometry(6.7,0.08,0.48),materials.gold,[0,3.42,0]);
+ const ropeCurve=new THREE.CatmullRomCurve3([new THREE.Vector3(-3,3.62,0.5),new THREE.Vector3(-2.1,3.34,0.52),new THREE.Vector3(0,3.22,0.53),new THREE.Vector3(2.1,3.34,0.52),new THREE.Vector3(3,3.62,0.5)]);
+ addMesh(gate,new THREE.TubeGeometry(ropeCurve,64,0.065,8,false),materials.gold,null,null,false,false);
+ for(let i=0;i<7;i++){
+  const x=-2.45+i*0.82,y=3.36+Math.abs(x)*0.08,shape=new THREE.Shape();
+  shape.moveTo(-0.14,0.22);shape.lineTo(0.14,0.22);shape.lineTo(0.14,-0.02);shape.lineTo(0.045,-0.11);shape.lineTo(0.14,-0.2);shape.lineTo(0.14,-0.46);shape.lineTo(-0.14,-0.46);shape.lineTo(-0.14,-0.2);shape.lineTo(-0.045,-0.11);shape.lineTo(-0.14,-0.02);shape.closePath();
+  addMesh(gate,new THREE.ShapeGeometry(shape),ivory,[x,y,0.57],null,false,false);
+ }
+ addMesh(gate,new THREE.BoxGeometry(1.62,0.72,0.11),blackLacquer,[0,4.62,0.48]);
+ addMesh(gate,new THREE.BoxGeometry(1.72,0.08,0.16),materials.gold,[0,5.02,0.48],null,false,false);
+ const title=makeLabelSprite({title:"星夢夜遊園",subtitle:"MOONLIT SPIRIT GARDEN"});
+ if(title){title.position.set(0,5.55,0.42);title.scale.set(5.2,1.28,1);gate.add(title)}
+ [-1,1].forEach(side=>{
+  const lantern=new THREE.Group();lantern.position.set(side*4.2,2.25,0.58);gate.add(lantern);
+  addMesh(lantern,new THREE.BoxGeometry(0.5,0.58,0.5),ivory,[0,0.35,0],null,false,false);
+  [-1,1].forEach(s=>{addMesh(lantern,new THREE.BoxGeometry(0.04,0.72,0.04),vermilion,[s*0.23,0.35,0]);});
+  addMesh(lantern,new THREE.ConeGeometry(0.45,0.2,4),blackLacquer,[0,0.78,0]);
+  addMesh(lantern,new THREE.SphereGeometry(0.06,10,8),materials.gold,[0,0.91,0],null,false,false);
+  const glow=new THREE.PointLight(0xffcc91,1.25,5,2);glow.position.set(0,0.34,0);lantern.add(glow);
+ });
+ for(let step=0;step<4;step++){
+  const width=7.2+step*0.75;
+  addMesh(gate,new THREE.BoxGeometry(width,0.11,0.48),step%2?materials.top:materials.darkStone,[0,0.08-step*0.035,0.46+step*0.49],null,false,true);
+  addMesh(gate,new THREE.BoxGeometry(width-0.16,0.018,0.045),materials.gold,[0,0.14-step*0.035,0.64+step*0.49],null,false,false);
+ }
+ addMesh(gate,new THREE.CylinderGeometry(0.88,0.9,0.055,64),materials.darkStone,[0,0.2,2.78],null,false,true);
+ const sealRing=addMesh(gate,new THREE.TorusGeometry(0.78,0.025,7,72),materials.gold,[0,0.24,2.78],null,false,false);sealRing.rotation.x=Math.PI/2;
+ for(let ray=0;ray<8;ray++){const a=ray/8*Math.PI*2;addMesh(gate,new THREE.OctahedronGeometry(0.095,0),ray%2?materials.crystal:materials.gold,[Math.cos(a)*0.59,0.25,2.78+Math.sin(a)*0.59],[0.72,0.28,1.3],null,false,false);}
+ return gate;
 }
 
 function buildTicketBooth(scene,materials,x,z){
