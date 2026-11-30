@@ -155,6 +155,8 @@ test("GitHub Pages production release is manual-only and development CI is separ
   const triggers = workflow.split("permissions:")[0];
   assert.ok(workflow.includes("workflow_dispatch:"));
   assert.ok(workflow.includes("confirm_release:"));
+  assert.ok(workflow.includes("approved_commit_sha:"));
+  assert.ok(workflow.includes("inputs.approved_commit_sha == github.sha"));
   assert.ok(workflow.includes("default: false"));
   assert.ok(workflow.includes("github.event_name == 'workflow_dispatch'"));
   assert.ok(workflow.includes("github.ref == 'refs/heads/main'"));
