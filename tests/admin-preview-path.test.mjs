@@ -148,7 +148,7 @@ test("promenade rest nook does not generate placeholder bystanders", () => {
 });
 
 
-test("GitHub Pages release requires a manual owner-confirmed dispatch from main", () => {
+test("GitHub Pages release auto-publishes only owner main updates and keeps manual confirmation", () => {
   const workflow = readFileSync(new URL("../.github/workflows/pages.yml", import.meta.url), "utf8");
   const readme = readFileSync(new URL("../README.md", import.meta.url), "utf8");
   assert.ok(workflow.includes("workflow_dispatch:"));
@@ -157,8 +157,9 @@ test("GitHub Pages release requires a manual owner-confirmed dispatch from main"
   assert.ok(workflow.includes("github.ref == 'refs/heads/main'"));
   assert.ok(workflow.includes("github.actor == 'Edward11031709'"));
   assert.ok(workflow.includes("inputs.confirm_release == true"));
-  assert.equal(workflow.includes("\n  push:"), false, "push must not auto-publish Pages");
-  assert.ok(readme.includes("合併 Pull Request 或更新 `main` 不會自動更新公開網站。"));
+  assert.ok(workflow.includes("\n  push:\n    branches: [main]"), "main push is the only automatic publication trigger");
+  assert.ok(workflow.includes("github.event_name == 'push'"));
+  assert.ok(readme.includes("一般低風險更新"));
   assert.ok(readme.includes("星夢樂園檢查與正式發布"));
 });
 

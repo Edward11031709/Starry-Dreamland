@@ -34,16 +34,19 @@
 - 一個 PR 優先處理一個可清楚審查的主題；避免把互不相關的大型功能混在一起。
 - **建立 PR 時預設必須是 Ready for review（draft=false），不得習慣性建立 Draft。** 建立後立即重新讀取 PR metadata，確認 state=open、draft=false、base=main、head 正確、mergeable 狀態及 CI；若意外成為 Draft，先修正為 Ready for review 再告知使用者。
 - PR 標題、內容、測試結果及尚未驗收項目要用繁體中文清楚記錄。涉及 3D 外觀時，提供前後截圖或可重現的預覽驗收步驟。
-- 開發者不可自行合併 PR、關閉使用者正在處理的 PR、刪除分支或觸發正式部署，除非使用者針對該動作明確下達指示。使用者說「繼續開發／幫我修」不等於授權合併或發布。
+- 對一般低風險維護（文件、非破壞性 UI 小修、已明確要求的普通 bug fix），在 PR 由最新 main 建立、變更範圍單純、CI 全部成功且無重大資料／安全影響後，可依使用者已授予的持續維護授權合併並自動發布；不必為每次小修重新要求確認。
+- 對重大美術改版（角色本體／骨架、主城堡、園區整體畫風、大型設施模型、鏡頭／操作重設）、重要玩法改動、效能風險、帳號／權限／資料安全或任何 Supabase schema／RLS／RPC／migration／正式資料變更，必須留在候選分支，先提供私有預覽與測試結果，取得使用者明確測試／發布批准後才能合併或發布。
+- 不可直接提交 main；不得自行關閉使用者正在處理且未被取代的 PR、刪除分支或改動正式設定。已被新 PR 取代的舊 PR，需先確認其唯一變更已移植，再清楚註明後關閉。
 - 舊 PR 若已被新整合 PR 取代，先比較差異並確認不會遺失唯一修改，再依使用者指示整理；已合併或關閉的 PR 保留歷史，不把它們當成仍待開發的工作。
 
 ### 正式發布與公開網站
 
-- **PR 合併、main 更新、CI 成功、私有預覽成功，都不代表公開網站已更新。**
-- 日常開發與 PR CI 不可自動部署 GitHub Pages；不可用 push、PR merge 或排程工作觸發未經核准的正式發布。
-- 正式發布必須由專案擁有者明確核准，從 GitHub Actions 的正式 Pages workflow 手動 dispatch，選擇 main，並明確設定確認欄位（目前流程使用 confirm_release=true）；再通過 production Environment 審核後才可更新公開網站。
+- **PR 合併、main 更新或 CI 成功本身不等於網站已發布；必須查看同一筆 Actions 的 deploy job 與公開網站 `release.json`。**
+- 一般低風險 PR 經持續授權範圍合併到 `main` 後，GitHub Actions 會執行驗證；僅當事件來自 `main`、執行者是 Repository owner `Edward11031709` 且驗證成功時，自動部署 GitHub Pages。PR 事件只驗證，不部署；非 owner 的 push 不部署。
+- 重大美術、玩法、效能或資料／安全變更不得套用一般自動發布授權。先建立候選 PR，透過管理員私有預覽提供可測試版本，待使用者明確批准後才合併與發布。
+- 手動 `workflow_dispatch` 保留作為 owner 的重新發布／緊急發布入口，必須選擇 `main`、由 `Edward11031709` 執行並將 `confirm_release=true`；正式部署仍使用 `production` Environment。production Required reviewers／允許部署分支未經 GitHub Settings 實際確認前，不得宣稱設定已完成。
 - 不可只看 workflow YAML 或文件就宣稱 production Environment 已受保護。每次需要描述保護狀態時，應實際檢查 GitHub Settings → Environments 的 Required reviewers、允許部署分支，以及 main branch protection／rulesets；未查證就明確標示「尚未確認」。
-- 若使用者只要求開發，工作最多做到功能分支與 PR，不得代替使用者合併或發布。
+- 一般低風險項目可在上述條件成立時直接合併並自動發布；重大變更則停在 PR／私有預覽，請使用者測試和批准後再發布。
 - 每次正式發布應在 docs/RELEASE_STATUS.md 記錄部署日期、workflow run、實際部署 commit SHA、結果及上一個可回復版本 SHA。程式回復只回復程式碼，不得回滾或重設玩家資料。
 - 正式網站與候選版本的差異，應以實際部署的 commit SHA／release.json 為準，不可把 main 最新 SHA 當成公開版 SHA。
 
