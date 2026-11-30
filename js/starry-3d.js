@@ -2296,6 +2296,34 @@ function buildEnvironment(scene) {
   const island = new THREE.Group();
   island.name = "OpenWorldParkIsland";
   scene.add(island);
+  // Moon and painted spirit mist sit behind the skyline, preserving the deep indigo night.
+  const moon=new THREE.Group();moon.name="MoonlitShrineMoon";moon.position.set(0,27,-82);scene.add(moon);
+  const moonDisc=new THREE.Mesh(new THREE.SphereGeometry(7.2,48,32),new THREE.MeshBasicMaterial({color:0xc7c2dc,transparent:true,opacity:0.72}));
+  moonDisc.scale.set(1,1,0.08);moon.add(moonDisc);
+  const haloCanvas=document.createElement("canvas");haloCanvas.width=haloCanvas.height=256;
+  const haloContext=haloCanvas.getContext("2d");
+  if(haloContext){
+    const gradient=haloContext.createRadialGradient(128,128,12,128,128,126);
+    gradient.addColorStop(0,"rgba(189,175,225,0.34)");gradient.addColorStop(0.4,"rgba(118,105,169,0.16)");gradient.addColorStop(1,"rgba(62,63,112,0)");
+    haloContext.fillStyle=gradient;haloContext.fillRect(0,0,256,256);
+    const texture=new THREE.CanvasTexture(haloCanvas);texture.colorSpace=THREE.SRGBColorSpace;
+    const sprite=new THREE.Sprite(new THREE.SpriteMaterial({map:texture,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending}));
+    sprite.scale.set(23,23,1);sprite.position.z=-0.72;moon.add(sprite);
+  }
+  for(let layer=0;layer<4;layer++){
+    const points=[];
+    for(let step=0;step<8;step++){
+      const x=-46+step*13.2;
+      const y=10+layer*1.35+Math.sin(step*0.8+layer*0.55)*2.1;
+      const z=-62-layer*3.8+Math.cos(step*0.68+layer)*1.6;
+      points.push(new THREE.Vector3(x,y,z));
+    }
+    const mist=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points),96,0.34+layer*0.08,7,false),
+      new THREE.MeshBasicMaterial({color:layer%2?0x8d7fae:0x7586b8,transparent:true,opacity:0.07,depthWrite:false,blending:THREE.AdditiveBlending}));
+    mist.renderOrder=1;scene.add(mist);
+  }
+
+
   const colliders = [];
   const walkSegments = [];
   const terrainZones = [];
@@ -2636,7 +2664,7 @@ function buildEnvironment(scene) {
       shape.lineTo(0.07,-0.04);shape.lineTo(0.025,-0.1);shape.lineTo(0.07,-0.18);
       shape.lineTo(0.07,-0.34);shape.lineTo(-0.07,-0.34);shape.lineTo(-0.07,-0.18);
       shape.lineTo(-0.025,-0.1);shape.lineTo(-0.07,-0.04);shape.closePath();
-      addMesh(arch,new THREE.ShapeGeometry(shape),ivory,[(-2+paper)*half*0.28,2.74,0.42],null,false,false);
+      addMesh(arch,new THREE.ShapeGeometry(shape),materials.silver,[(-2+paper)*half*0.28,2.74,0.42],null,false,false);
     }
     const sign=makeLabelSprite({title,subtitle});
     if(sign){sign.position.set(0,3.95,0.24);sign.scale.set(width*0.68,0.86,1);arch.add(sign)}
@@ -2651,7 +2679,7 @@ function buildEnvironment(scene) {
   addDistrictPlaza(0,-34,5.7);
 
   // Ornate gateways frame the themed districts and lead the eye along the main paths.
-  addOrnamentalArch(0,18.2,8.6,"星夢中庭","STARDREAM PROMENADE");
+  addOrnamentalArch(0,18.2,8.6,"月櫻參道","MOONLIT SAKURA WALK");
   addOrnamentalArch(-17.2,5.7,7.3,"星光嘉年華","STARLIGHT CARNIVAL");
   addOrnamentalArch(17.2,6.5,7.3,"銀河冒險區","GALAXY ADVENTURE");
 
@@ -2745,7 +2773,7 @@ function buildEnvironment(scene) {
   // The new keep fills a broad rectangular footprint, with a walkable gap through its front gate.
   colliders.push({
     x:0,z:-18.2,halfWidth:10.2,halfDepth:7.7,
-    entryGapHalfWidth:2.6,entryGapDepth:1.8,label:"星夢城堡"
+    entryGapHalfWidth:2.6,entryGapDepth:3.7,label:"星夢城堡"
   });
   addReflectingPool(island,materials,-5.35,-14.95);
   addReflectingPool(island,materials,5.35,-14.95);
@@ -2898,7 +2926,7 @@ function buildEnvironment(scene) {
     cloud.userData.phase=angle;
   }
     const discoveryZones=[
-    {id:"entrance_gate",name:"星夢入口",description:"穿過星環拱門，正式踏入夜遊園。",x:0,z:45,radius:6.5},
+    {id:"entrance_gate",name:"月見鳥居",description:"穿過朱紅鳥居，走進月色與櫻花交織的神域。",x:0,z:45,radius:6.5},
     {id:"stardream_ticket_booth",name:"星夢票亭",description:"在入口旁確認今晚的園區訊息。",x:-4.8,z:30.5,radius:4.2},
     {id:"astral_plaza",name:"星象中庭",description:"在中央星盤感受浮島的星光脈動。",x:0,z:0,radius:9.0},
     {id:"star_dream_castle",name:"星夢城堡",description:"抬頭欣賞彩繪星窗與多層塔樓。",x:0,z:-18.2,radius:7.2},
