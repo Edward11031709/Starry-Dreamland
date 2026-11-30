@@ -19,7 +19,7 @@
 1. 檢查 PR 的完整 diff、候選 commit SHA、CI 測試證據、風險與尚未完成的人工驗收。
 2. 使用管理員私有預覽檢查 3D 角色、園區、桌機／手機橫向、操作、碰撞與效能；私有預覽為隔離模式，不能證明正式登入、雲端寫入或多人同步。
 3. 使用者明確批准該候選 SHA 後，由使用者本人決定是否手動合併 PR 至 `main`。自動化不得合併。
-4. 確認 `main` 上的程式碼仍與已批准 SHA 相符後，由使用者本人在 Actions 手動執行「星夢樂園正式發布」，選擇 `main` 並設定 `confirm_release=true`。
+4. 確認 `main` 上的程式碼仍與已批准 SHA 相符後，由使用者本人在 Actions 手動執行「星夢樂園正式發布」，選擇 `main`、填入完全相同的 `approved_commit_sha`，並設定 `confirm_release=true`；若 main 在審核後改變，deploy job 必須跳過。
 5. 通過 `production` Environment 審核後才可部署。
 6. 檢查同一筆 Actions run 的 validate／deploy job，並核對公開網站 `release.json` 的 commit SHA。只有完成這些檢查才能記錄為已發布。
 
