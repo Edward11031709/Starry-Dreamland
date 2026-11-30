@@ -3147,6 +3147,43 @@ function buildPlayer(scene,avatarId="wanderer",customization={}){
     return addMesh(player,new THREE.TubeGeometry(curve,36,radius,7,false),material,null,null,false,false);
   };
   // Split velvet mantle tails make the rear silhouette read as layered formalwear, not a plain cylinder cape.
+  // Four satin fold lines follow the existing lathed robe surface without changing outfit IDs.
+  const robeSurfaceRadius=y=>{
+    const localY=y-0.77;
+    for(let index=1;index<robeProfile.length;index++){
+      const lower=robeProfile[index-1],upper=robeProfile[index];
+      if(localY<=upper.y){
+        const ratio=Math.max(0,Math.min(1,(localY-lower.y)/(upper.y-lower.y)));
+        return lower.x+(upper.x-lower.x)*ratio;
+      }
+    }
+    return robeProfile[robeProfile.length-1].x;
+  };
+  [-1.08,1.08,2.06,4.22].forEach((angle,index)=>{
+    const points=[1.12,0.94,0.72,0.5,0.34].map((y,step)=>{
+      const progress=step/4,theta=angle+Math.sin(progress*Math.PI)*(index%2?-.045:.045);
+      const radius=robeSurfaceRadius(y)+0.009;
+      return [Math.sin(theta)*radius,y,Math.cos(theta)*radius];
+    });
+    curveLine(points,new THREE.MeshPhysicalMaterial({color:style.mantle,roughness:0.86,metalness:0.01,sheen:0.72,sheenColor:new THREE.Color(0xc9b8e2),sheenRoughness:0.94}),0.0055);
+  });
+  robeBody.userData.drapeFoldCount=4;
+  // Crossed haori lapels, an obi knot and braided cords make the silhouette read as Japanese fantasy formalwear.
+  const lapelLeft=new THREE.Shape();
+  lapelLeft.moveTo(-0.28,1.19);lapelLeft.quadraticCurveTo(-0.12,1.12,0.02,0.98);
+  lapelLeft.lineTo(0.16,0.55);lapelLeft.lineTo(0.04,0.51);lapelLeft.lineTo(-0.18,0.86);lapelLeft.quadraticCurveTo(-0.31,1.02,-0.28,1.19);
+  const lapelRight=new THREE.Shape();
+  lapelRight.moveTo(0.28,1.19);lapelRight.quadraticCurveTo(0.12,1.12,-0.02,0.98);
+  lapelRight.lineTo(-0.16,0.55);lapelRight.lineTo(-0.04,0.51);lapelRight.lineTo(0.18,0.86);lapelRight.quadraticCurveTo(0.31,1.02,0.28,1.19);
+  const lapelMaterial=new THREE.MeshPhysicalMaterial({color:style.mantle,roughness:0.58,metalness:0.06,sheen:0.88,sheenColor:new THREE.Color(0x9c8fc1),side:THREE.DoubleSide});
+  const lapelA=addMesh(player,new THREE.ExtrudeGeometry(lapelLeft,{depth:0.025,bevelEnabled:true,bevelSegments:2,bevelSize:0.012,bevelThickness:0.012,curveSegments:16}),lapelMaterial,[0,0,0.285],null,true,false);
+  const lapelB=addMesh(player,new THREE.ExtrudeGeometry(lapelRight,{depth:0.025,bevelEnabled:true,bevelSegments:2,bevelSize:0.012,bevelThickness:0.012,curveSegments:16}),lapelMaterial,[0,0,0.292],null,true,false);
+  lapelA.userData.animeOutline=true;lapelB.userData.animeOutline=true;
+  curveLine([[-0.27,1.17,0.32],[-0.12,1.03,0.326],[0,0.91,0.33],[0.12,0.74,0.326],[0.16,0.59,0.32]],coutureGold,0.008);
+  curveLine([[0.27,1.17,0.327],[0.12,1.03,0.333],[0,0.91,0.337],[-0.12,0.74,0.333],[-0.16,0.59,0.327]],coutureSilver,0.0065);
+  const obiKnot=addMesh(player,new THREE.SphereGeometry(0.12,18,14),coutureGem,[0,0.79,-0.29],[1.15,0.92,0.58],false,false);
+  const tassel=addMesh(player,new THREE.ConeGeometry(0.065,0.34,10),coutureGold,[0.09,0.54,-0.29],[0.65,1,0.65],false,false);
+  tassel.rotation.z=-0.12;
   const backMantleMaterial=new THREE.MeshPhysicalMaterial({
     color:style.mantle,roughness:0.48,metalness:0.12,clearcoat:0.72,
     clearcoatRoughness:0.2,sheen:0.86,sheenColor:new THREE.Color(0xc9b9eb),
@@ -3203,19 +3240,24 @@ function buildPlayer(scene,avatarId="wanderer",customization={}){
     addMesh(player,new THREE.SphereGeometry(0.09,14,10),metal,[x,0.115,0.105],[0.94,0.52,1.25],false,false);
     const bootPiping=addMesh(player,new THREE.TorusGeometry(0.083,0.012,6,22),coutureGold,[x,0.18,0.105]);
     bootPiping.rotation.x=Math.PI/2;
-    const sleeve=addMesh(player,new THREE.CylinderGeometry(0.082,0.12,0.37,18,2),mantle,[x*1.66,0.91,0.025]);
+    const sleeve=addMesh(player,new THREE.CylinderGeometry(0.105,0.24,0.52,24,3,true),mantle,[x*1.72,0.91,0.025],[1,1,0.78]);
     sleeve.rotation.z=x<0?0.13:-0.13;
-    const sleeveBand=addMesh(player,new THREE.TorusGeometry(0.092,0.018,6,24),coutureGold,[x*1.78,0.79,0.04]);
+    const sleeveBand=addMesh(player,new THREE.TorusGeometry(0.205,0.022,7,32),coutureGold,[x*1.72,0.66,0.055],[1,1,0.82]);
     sleeveBand.rotation.x=Math.PI/2;
     addMesh(player,new THREE.SphereGeometry(0.13,16,12),robe,[x*1.55,1.03,0],[1,0.86,0.92]);
     addMesh(player,new THREE.SphereGeometry(0.09,14,10),skin,[x*1.78,0.76,0.06]);
     const cuff=addMesh(player,new THREE.TorusGeometry(0.095,0.022,6,20),metal,[x*1.78,0.82,0.06]);
     cuff.rotation.x=Math.PI/2;
+    const sleeveFold=new THREE.CatmullRomCurve3([
+      new THREE.Vector3(x*1.72-0.12,1.12,0.19),new THREE.Vector3(x*1.72-0.17,0.96,0.215),
+      new THREE.Vector3(x*1.72-0.19,0.78,0.205),new THREE.Vector3(x*1.72-0.15,0.68,0.18)
+    ]);
+    addMesh(player,new THREE.TubeGeometry(sleeveFold,28,0.006,5,false),coutureSilver,null,null,false,false);
   });
   // Keep facial features, hair and neck in one scaled rig. Slightly smaller head proportions
   // move the avatar away from a toy-like silhouette while preserving all customization coordinates.
   const headRig=new THREE.Group();
-  const headScale=0.86;
+  const headScale=0.98;
   headRig.scale.setScalar(headScale);
   headRig.position.set(0,1.45*(1-headScale),0.025*(1-headScale));
   player.add(headRig);
@@ -3232,7 +3274,7 @@ function buildPlayer(scene,avatarId="wanderer",customization={}){
     return addMesh(headRig,new THREE.TubeGeometry(curve,18,radius,6,false),material,null,null,false,false);
   };
   const addFaceLash=points=>{
-    const lash=addFaceCurve(points,0.0036,shadow);
+    const lash=addFaceCurve(points,0.0048,shadow);
     faceLashCount++;
     return lash;
   };
@@ -3369,6 +3411,10 @@ function buildPlayer(scene,avatarId="wanderer",customization={}){
   addMesh(headRig,new THREE.TubeGeometry(diademCurve,32,0.014,7,false),coutureGold,null,null,false,false);
   [-1,1].forEach(side=>addMesh(headRig,new THREE.OctahedronGeometry(0.045,1),coutureGem,[side*0.2,1.665,0.19],[0.72,1.28,0.72],null,false,false));
   // Eye silhouette follows the selected traveler archetype without adding saved appearance fields.
+  // Fine layered fringe strands catch the rim light and keep the face readable at mobile distance.
+  addHairStrand([[-0.2,1.72,0.12],[-0.15,1.78,0.2],[-0.08,1.77,0.245],[-0.02,1.71,0.257]],0.009,hairHighlight);
+  addHairStrand([[0.02,1.72,0.257],[0.095,1.77,0.245],[0.16,1.75,0.2],[0.2,1.69,0.13]],0.008,hairHighlight);
+  addHairStrand([[-0.06,1.75,0.25],[-0.035,1.79,0.258],[0.015,1.78,0.26],[0.055,1.73,0.258]],0.0055,hairHighlight);
   const eyePoint=([x,y,z])=>[
     x*eyeShape.width,
     1.5+(y-1.5)*eyeShape.height+(Math.abs(x)-0.095)*eyeShape.tilt,
@@ -3376,17 +3422,17 @@ function buildPlayer(scene,avatarId="wanderer",customization={}){
   ];
   [-1,1].forEach(side=>{
     const eyeCenter=eyePoint([side*0.095,1.5,0.236]);
-    const eyeWhiteMesh=addMesh(headRig,new THREE.SphereGeometry(0.054,24,18),eyeWhite,eyeCenter,
-      [1.22*eyeShape.width,0.9*eyeShape.height,0.48]);
+    const eyeWhiteMesh=addMesh(headRig,new THREE.SphereGeometry(0.064,28,20),eyeWhite,eyeCenter,
+      [1.3*eyeShape.width,1.04*eyeShape.height,0.5]);
     eyeWhiteMesh.userData.animeEyeShape=eyeShape.id;
     eyeWhiteMesh.userData.eyeProfileAvatarType=avatarType;
-    addMesh(headRig,new THREE.SphereGeometry(0.036,22,18),iris,eyePoint([side*0.095,1.5,0.263]),
+    addMesh(headRig,new THREE.SphereGeometry(0.043,24,18),iris,eyePoint([side*0.095,1.5,0.263]),
       [1.05*eyeShape.width,1.04*eyeShape.height,0.52]);
-    addMesh(headRig,new THREE.SphereGeometry(0.017,18,14),pupil,eyePoint([side*0.095,1.5,0.281]),
+    addMesh(headRig,new THREE.SphereGeometry(0.02,20,16),pupil,eyePoint([side*0.095,1.5,0.281]),
       [eyeShape.width,eyeShape.height,0.5]);
-    addMesh(headRig,new THREE.SphereGeometry(0.012,12,10),eyeWhite,eyePoint([side*0.107,1.519,0.291]),
+    addMesh(headRig,new THREE.SphereGeometry(0.016,14,12),eyeWhite,eyePoint([side*0.107,1.519,0.291]),
       [1,1,0.65],false,false);
-    addMesh(headRig,new THREE.SphereGeometry(0.006,10,8),eyeWhite,eyePoint([side*0.084,1.491,0.291]),
+    addMesh(headRig,new THREE.SphereGeometry(0.008,10,8),eyeWhite,eyePoint([side*0.084,1.491,0.291]),
       null,false,false);
     const upperLid=addFaceCurve([
       [side*0.15,1.5,0.235],[side*0.13,1.532,0.252],
