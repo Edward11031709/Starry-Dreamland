@@ -20,25 +20,28 @@ test("tower silhouettes use a sculpted lathed spire with carved ribs and bands",
   assert.match(tower, /new THREE\.TorusGeometry\(ringRadius,0\.022,6,40\)/);
 });
 
-test("moonlit trees use curved limbs and broad clustered canopies, not stacked cone tiers", () => {
+test("moonlit trees use layered sakura blossoms and instanced curved branches", () => {
   const tree = section("function createTree(", "function makeIsland(");
-  assert.match(tree, /new THREE\.LatheGeometry\(trunkProfile,16\)/);
-  assert.match(tree, /for\(let branch=0;branch<5;branch\+\+\)/);
-  assert.match(tree, /new THREE\.DodecahedronGeometry\(0\.72,1\)/);
-  assert.match(tree, /const canopyClusters=/);
-  assert.match(tree, /new THREE\.InstancedMesh\(branchGeometry,silver,5\)/);
-  assert.match(tree, /new THREE\.InstancedMesh\(canopyGeometry,foliageA,6\)/);
+  assert.match(tree, /MoonlitSakuraTree/);
+  assert.match(tree, /new THREE\.LatheGeometry\(trunkProfile,18\)/);
+  assert.match(tree, /new THREE\.InstancedMesh\(branchGeometry,bark,8\)/);
+  assert.match(tree, /new THREE\.InstancedMesh\(blossomGeometry,blossomMaterial,34\)/);
+  assert.match(tree, /0xe5bfdc/);
+  assert.match(tree, /0xd6c4eb/);
+  assert.match(tree, /petals\.instanceMatrix\.needsUpdate=true/);
   assert.doesNotMatch(tree, /new THREE\.ConeGeometry/);
 });
+});
 
-test("castle facade has a cathedral gable, secondary lancet glazing and carved buttresses", () => {
+test("castle landmark is a detailed five-tier Japanese spirit shrine", () => {
   const castle = section("function buildCastle(", "function buildObservatory(");
-  assert.match(castle, /const gableShape=new THREE\.Shape\(\)/);
-  assert.match(castle, /new THREE\.ExtrudeGeometry\(gableShape/);
-  assert.match(castle, /const gableEdge=new THREE\.CatmullRomCurve3/);
-  assert.match(castle, /gableWindowMat/);
-  assert.match(castle, /new THREE\.CylinderGeometry\(0\.18,0\.34,3\.5,6\)/);
-  assert.match(castle, /new THREE\.BoxGeometry\(0\.61,1\.24,0\.065\)/);
+  assert.match(castle, /shrine\.name="StarDreamCastle"/);
+  assert.match(castle, /const tiers=\[/);
+  assert.match(castle, /function shojiPanels/);
+  assert.match(castle, /function tierRoof/);
+  assert.match(castle, /const kasagi|new THREE\.CatmullRomCurve3\(edgePoints,true/);
+  assert.match(castle, /狛犬|guardian/);
+});
 });
 
 test("observatory has an enlarged ribbed dome and a detailed telescope", () => {
@@ -49,14 +52,15 @@ test("observatory has an enlarged ribbed dome and a detailed telescope", () => {
   assert.match(observatory, /StargazerObservatory/);
 });
 
-test("park entrance is framed by side chapels and a stepped approach", () => {
+test("park entrance is framed by a vermilion torii and ritual approach", () => {
   const gate = section("function buildEntranceGate(", "function buildTicketBooth(");
-  assert.match(gate, /Sculpted side chapels/);
-  assert.match(gate, /addTower\(wing,0,0,1\.42,2\.25,0\.34,materials,true\)/);
+  assert.match(gate, /MoonlitToriiEntrance/);
+  assert.match(gate, /kasagi/);
+  assert.match(gate, /ropeCurve/);
+  assert.match(gate, /new THREE\.ShapeGeometry\(shape\)/);
   assert.match(gate, /for\(let step=0;step<4;step\+\+\)/);
-  assert.match(gate, /0\.48\+step\*0\.49/);
   assert.match(gate, /2\.78/);
-  assert.match(gate, /thresholdSeal|TorusGeometry\(0\.82,0\.035/);
+});
 });
 
 test("ticket booth is an octagonal pavilion with a ribbed lantern roof", () => {
@@ -68,10 +72,14 @@ test("ticket booth is an octagonal pavilion with a ribbed lantern roof", () => {
   assert.match(booth, /STARDREAM TICKETS/);
 });
 
-test("district gateways use nested pointed arches that match the castle", () => {
+test("district gateways repeat the Japanese torii, rope and shide design", () => {
   const environment = section("function buildEnvironment(", "function createParkMotes(");
-  assert.match(environment, /makeLancetArchCurve\(0,3\.06,0,width-0\.76,1\.55\)/);
-  assert.match(environment, /makeLancetArchCurve\(0,3\.09,-0\.065,width-1\.18,1\.34\)/);
+  assert.match(environment, /function addOrnamentalArch\(x,z,width,title,subtitle\)/);
+  assert.match(environment, /new THREE\.ShapeGeometry\(shape\)/);
+  assert.match(environment, /new THREE\.CylinderGeometry\(0\.18,0\.24,2\.85,16\)/);
+  assert.match(environment, /addOrnamentalArch\(0,18\.2,8\.6,"月櫻參道"/);
+  assert.match(environment, /addOrnamentalArch\(-17\.2,5\.7,7\.3/);
+});
 });
 
 test("castle approach includes a matched pair of moonlit reflecting pools", () => {
