@@ -44,7 +44,7 @@
 - **PR 合併、main 更新或 CI 成功本身不等於網站已發布；必須查看同一筆 Actions 的 deploy job 與公開網站 `release.json`。**
 - GitHub Pages production workflow 只允許 `workflow_dispatch` 觸發；不得設定 `push`、`pull_request`、`schedule` 或其他事件直接執行正式部署。PR 與 `dev/*`／`feature/*` 分支驗證必須放在獨立的非 production workflow，且不得包含 `pages: write`、`id-token: write` 或 `actions/deploy-pages`。
 - 所有變更（包含文件、小修與重大美術）均留在 `dev/*`／`feature/*` 或 PR；自動化不得合併 PR、推送 `main`、修改 Pages Settings、觸發 production workflow 或執行部署。重大美術、玩法、效能或資料／安全變更仍須先提供私有預覽與測試結果，並由使用者明確審核。
-- 正式發布只有在使用者檢查並明確批准指定 commit SHA 後，才由使用者本人手動從 `main` 執行 `workflow_dispatch`，並將 `confirm_release=true`；部署 job 還必須驗證 `actor == Edward11031709`、`ref == refs/heads/main`，且通過 `production` Environment 審核。自動化不可代替使用者 dispatch。production Required reviewers／允許部署分支未經 GitHub Settings 實際確認前，不得宣稱設定已完成。
+- 正式發布只有在使用者檢查並明確批准指定 commit SHA 後，才由使用者本人手動從 `main` 執行 `workflow_dispatch`，填入相同的 `approved_commit_sha` 並將 `confirm_release=true`；部署 job 還必須驗證 `approved_commit_sha == github.sha`、`actor == Edward11031709`、`ref == refs/heads/main`，且通過 `production` Environment 審核。自動化不可代替使用者 dispatch。production Required reviewers／允許部署分支未經 GitHub Settings 實際確認前，不得宣稱設定已完成。
 - 不可只看 workflow YAML 或文件就宣稱 production Environment 已受保護。每次需要描述保護狀態時，應實際檢查 GitHub Settings → Environments 的 Required reviewers、允許部署分支，以及 main branch protection／rulesets；未查證就明確標示「尚未確認」。
 - 不論變更風險，日常自動化執行均不得合併 PR、推送 `main` 或發布。只有使用者明確批准後的人工流程可進入正式發布。
 - 每次正式發布應在 docs/RELEASE_STATUS.md 記錄部署日期、workflow run、實際部署 commit SHA、結果及上一個可回復版本 SHA。程式回復只回復程式碼，不得回滾或重設玩家資料。
