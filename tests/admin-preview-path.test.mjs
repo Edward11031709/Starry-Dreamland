@@ -148,19 +148,29 @@ test("promenade rest nook does not generate placeholder bystanders", () => {
 });
 
 
-test("GitHub Pages release auto-publishes only owner main updates and keeps manual confirmation", () => {
+test("GitHub Pages production release is manual-only and development CI is separate", () => {
   const workflow = readFileSync(new URL("../.github/workflows/pages.yml", import.meta.url), "utf8");
+  const ci = readFileSync(new URL("../.github/workflows/ci.yml", import.meta.url), "utf8");
   const readme = readFileSync(new URL("../README.md", import.meta.url), "utf8");
+  const triggers = workflow.split("permissions:")[0];
   assert.ok(workflow.includes("workflow_dispatch:"));
   assert.ok(workflow.includes("confirm_release:"));
+  assert.ok(workflow.includes("default: false"));
   assert.ok(workflow.includes("github.event_name == 'workflow_dispatch'"));
   assert.ok(workflow.includes("github.ref == 'refs/heads/main'"));
   assert.ok(workflow.includes("github.actor == 'Edward11031709'"));
   assert.ok(workflow.includes("inputs.confirm_release == true"));
-  assert.ok(workflow.includes("\n  push:\n    branches: [main]"), "main push is the only automatic publication trigger");
-  assert.ok(workflow.includes("github.event_name == 'push'"));
-  assert.ok(readme.includes("一般低風險更新"));
-  assert.ok(readme.includes("星夢樂園檢查與正式發布"));
+  assert.equal(triggers.includes("push:"), false, "production workflow must not run on pushes");
+  assert.equal(triggers.includes("pull_request:"), false, "production workflow must not run for PRs");
+  assert.equal(workflow.includes("github.event_name == 'push'"), false, "no automatic deploy condition");
+  assert.ok(ci.includes("pull_request:"));
+  assert.ok(ci.includes("push:"));
+  assert.ok(ci.includes("'dev/**'"));
+  assert.ok(ci.includes("'feature/**'"));
+  assert.equal(ci.includes("actions/deploy-pages"), false);
+  assert.equal(ci.includes("pages: write"), false);
+  assert.equal(ci.includes("id-token: write"), false);
+  assert.ok(readme.includes("所有正式發布都必須由使用者檢查並明確批准指定候選 commit"));
 });
 
 test("moonlit garden island trees sit on the correct deck and use lightweight flower detailing", () => {
