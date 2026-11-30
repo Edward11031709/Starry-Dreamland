@@ -8,7 +8,7 @@
 - 候選分支未建立 PR，因目前 main 的舊 Pages workflow 仍會在 pull_request 事件啟動；為避免本次自動化觸發 production workflow，暫時只保留可審查的開發分支。
 - 本次 main 更新 c42701 之後，舊 workflow 的 main-push 部署條件可能符合執行條件；目前 GitHub 連線無法取得 push-triggered workflow runs，combined status 無狀態，因此**無法確認是否曾自動部署**。不得把 main HEAD 當作公開網站 SHA。
 - 最新文件記載的最近一次可確認成功正式 Pages 部署仍為 Actions #185（run ID `45029236953`，2026-11-22），來源 SHA：`549443d377c5db5e1ad9abb6f045bc90311eeec0`；公開 `release.json` 本次未能讀取。
-- 候選分支最新程式提交（更新後的 HEAD 以 GitHub branch ref 再核對）：`c6dd005b36bf2c7373765768857e00d190b12a02`；相對當時 main 為 ahead 11／behind 0。
+- 正式發布 workflow／開發 CI／文件安全規則的核心提交：`c6dd005b36bf2c7373765768857e00d190b12a02`；後續測試紀錄更新提交：`38a3ebd24d4fe745eaaa0fd32a7f801c256dca5e`。
 - 本地隔離驗證：發布安全 Node regression tests **5 passed／0 failed**；`node --check` 通過；PyYAML 對候選 `pages.yml` 與 `ci.yml` 均可解析。這是發布政策的定向測試，不等同整個 Repository 的完整 Node test suite。
 - GitHub connector 的 commit status 與 PR-triggered run 查詢沒有回傳這個 feature push 的 Actions 狀態；因此不宣稱 GitHub Actions 已通過，也不提供不存在的 artifact 連結。
 - 本候選不修改 Supabase schema／RLS／RPC／migration、正式玩家資料、星塵或服裝所有權；不執行正式部署。
