@@ -1336,7 +1336,8 @@ function buildCastle(scene,materials){
  }
  function roofFace(vertices){
   const geometry=new THREE.BufferGeometry();
-  geometry.setAttribute("position",new THREE.Float32BufferAttribute(vertices.flat(),3));
+  const triangles=[vertices[0],vertices[1],vertices[2],vertices[0],vertices[2],vertices[3]].flat();
+  geometry.setAttribute("position",new THREE.Float32BufferAttribute(triangles,3));
   geometry.computeVertexNormals();
   const material=materials.roof.clone();material.side=THREE.DoubleSide;material.roughness=0.58;
   const mesh=new THREE.Mesh(geometry,material);mesh.castShadow=true;mesh.receiveShadow=true;shrine.add(mesh);
@@ -1382,8 +1383,8 @@ function buildCastle(scene,materials){
   }
   shojiPanels(t.width,t.height*0.8,t.y,front+0.045);
   tierRoof(t.half,t.inner,t.y+t.height*0.54,t.rise,index);
-  [-1,1].forEach(side=>{
-   const glow=new THREE.PointLight(0xffd9a4,index===0?0.85:0.38,3.4,2);
+  if(index===0)[-1,1].forEach(side=>{
+   const glow=new THREE.PointLight(0xffd9a4,0.85,3.4,2);
    glow.position.set(side*t.width*0.22,t.y,t.depth/2+0.55);shrine.add(glow);
   });
  });
