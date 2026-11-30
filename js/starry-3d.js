@@ -822,6 +822,45 @@ function applyPattern(material,kind,base,seam,accent,repeatX=3,repeatY=3){
   return material;
 }
 
+function applyOnmyojiPaintedFinish(material,baseTint="#252440",pigment="#b49bc7",bumpScale=0.018){
+ if(!material||!material.map||!material.map.image)return material;
+ const source=material.map.image,width=source.width||source.naturalWidth||512,height=source.height||source.naturalHeight||512;
+ if(!width||!height)return material;
+ const canvas=document.createElement("canvas");canvas.width=width;canvas.height=height;
+ const context=canvas.getContext("2d");if(!context)return material;
+ context.drawImage(source,0,0,width,height);
+ context.save();context.globalCompositeOperation="soft-light";context.globalAlpha=0.38;
+ context.fillStyle=baseTint;context.fillRect(0,0,width,height);context.restore();
+ const seed=n=>{const v=Math.sin(n*127.1+19.19)*43758.5453;return v-Math.floor(v);};
+ context.save();context.globalCompositeOperation="soft-light";
+ for(let i=0;i<210;i++){
+  const x=seed(i+2)*width,y=seed(i+521)*height,len=7+seed(i+911)*38;
+  context.strokeStyle=pigment;context.globalAlpha=0.035+seed(i+1171)*0.075;
+  context.lineWidth=0.5+seed(i+1601)*2.2;context.beginPath();context.moveTo(x,y);
+  context.quadraticCurveTo(x+len*0.45,y+(seed(i+1901)-0.5)*6,x+len,y+(seed(i+2203)-0.5)*9);context.stroke();
+ }
+ context.restore();
+ const texture=new THREE.CanvasTexture(canvas);texture.name=(material.map.name||"StarryPaintedSurface")+"_InkWash";
+ texture.colorSpace=THREE.SRGBColorSpace;texture.wrapS=material.map.wrapS;texture.wrapT=material.map.wrapT;
+ texture.repeat.copy(material.map.repeat);texture.offset.copy(material.map.offset);texture.center.copy(material.map.center);
+ texture.rotation=material.map.rotation;texture.anisotropy=material.map.anisotropy||8;texture.needsUpdate=true;
+ const bumpCanvas=document.createElement("canvas");bumpCanvas.width=bumpCanvas.height=512;
+ const bump=bumpCanvas.getContext("2d");
+ if(bump){
+  bump.fillStyle="#858585";bump.fillRect(0,0,512,512);
+  for(let i=0;i<280;i++){
+   const x=seed(i+3031)*512,y=seed(i+4049)*512,w=8+seed(i+5003)*34,h=1+seed(i+6029)*3;
+   bump.fillStyle=seed(i+7013)>0.5?"rgba(220,220,220,0.24)":"rgba(52,52,52,0.22)";
+   bump.save();bump.translate(x,y);bump.rotate((seed(i+8039)-0.5)*0.35);bump.fillRect(-w/2,-h/2,w,h);bump.restore();
+  }
+  const bumpMap=new THREE.CanvasTexture(bumpCanvas);bumpMap.colorSpace=THREE.NoColorSpace;
+  bumpMap.wrapS=bumpMap.wrapT=THREE.RepeatWrapping;bumpMap.repeat.copy(texture.repeat);
+  bumpMap.anisotropy=4;bumpMap.needsUpdate=true;material.bumpMap=bumpMap;material.bumpScale=bumpScale;
+ }
+ material.map=texture;material.roughness=Math.max(material.roughness||0.7,0.62);material.needsUpdate=true;
+ return material;
+}
+
 function createReflectionEnvironment(renderer,scene){
   const canvas=document.createElement("canvas");canvas.width=1024;canvas.height=512;
   const ctx=canvas.getContext("2d");
@@ -2205,15 +2244,15 @@ function buildEnvironment(scene) {
   const materials = {
     rock: makeMaterial(0x211e39, 0.92, 0.12),
     rockLight: makeMaterial(0x39345d, 0.84, 0.18),
-    wall: makeMaterial(0x625a7d, 0.66, 0.12, {clearcoat:0.36,clearcoatRoughness:0.3}),
-    roof: makeMaterial(0x302b4e, 0.4, 0.38, {clearcoat:0.62,clearcoatRoughness:0.2}),
-    trim: makeMaterial(0xc4b9df, 0.31, 0.48, {clearcoat:0.82}),
-    gold: makeMaterial(0xf0d49a, 0.3, 0.5, {clearcoat:0.9,clearcoatRoughness:0.17}),
-    silver: makeMaterial(0xd8e1f1, 0.32, 0.42, {clearcoat:0.82}),
-    silverMetal: new THREE.MeshPhysicalMaterial({color:0xcbd4e6,roughness:0.34,metalness:0.42,clearcoat:0.68}),
-    darkStone: makeMaterial(0x1c1b35, 0.84, 0.18),
-    top: makeMaterial(0x34324f, 0.84, 0.12),
-    wood: makeMaterial(0x352940, 0.88, 0.05),
+    wall: makeMaterial(0x3b344f, 0.72, 0.08, {clearcoat:0.24,clearcoatRoughness:0.4}),
+    roof: makeMaterial(0x171b36, 0.62, 0.24, {clearcoat:0.52,clearcoatRoughness:0.28}),
+    trim: makeMaterial(0xb8a5c9, 0.42, 0.3, {clearcoat:0.58}),
+    gold: makeMaterial(0xd9bd88, 0.38, 0.38, {clearcoat:0.74,clearcoatRoughness:0.22}),
+    silver: makeMaterial(0xc5c8dc, 0.42, 0.28, {clearcoat:0.62}),
+    silverMetal: new THREE.MeshPhysicalMaterial({color:0xb9c4d8,roughness:0.4,metalness:0.32,clearcoat:0.58}),
+    darkStone: makeMaterial(0x17192e, 0.9, 0.08),
+    top: makeMaterial(0x292740, 0.86, 0.09),
+    wood: makeMaterial(0x30202e, 0.88, 0.04),
     foliageA: makeMaterial(0x405775, 0.95, 0.02), foliageB: makeMaterial(0x56658a, 0.95, 0.02),
     foliageC: makeMaterial(0x756b98, 0.94, 0.02),
     crystal: new THREE.MeshPhysicalMaterial({color:0xe0d5ff,emissive:0x8064d7,emissiveIntensity:0.48,roughness:0.1,metalness:0.38,clearcoat:1,clearcoatRoughness:0.045,ior:1.42,thickness:0.72}),
@@ -2227,7 +2266,14 @@ function buildEnvironment(scene) {
   applyPattern(materials.road,"paving","#343451","rgba(13,13,34,0.5)","#bda7e6",1.4,2.8);
   applyPattern(materials.paving,"paving","#4a456b","rgba(22,18,48,0.34)","#ddc89b",2.8,2.8);
   applyPattern(materials.top,"stone","#373451","rgba(12,11,33,0.4)","#9c8cc6",2.5,2.5);
-  applyPattern(materials.wood,"wood","#352940","rgba(16,10,24,0.44)","#c6a77d",1.8,5.2);
+  applyPattern(materials.wood,"wood","#30202e","rgba(16,10,24,0.5)","#c8a17e",1.8,5.2);
+  // Hand-painted pigment layers sit over independent PBR albedo, normal and roughness maps.
+  applyOnmyojiPaintedFinish(materials.wall,"#23233d","#c8add1",0.022);
+  applyOnmyojiPaintedFinish(materials.roof,"#11162f","#9d91bb",0.02);
+  applyOnmyojiPaintedFinish(materials.wood,"#211823","#c08f81",0.012);
+  applyOnmyojiPaintedFinish(materials.paving,"#25243e","#a998c5",0.014);
+  applyOnmyojiPaintedFinish(materials.road,"#1c2039","#8b88b5",0.012);
+  applyOnmyojiPaintedFinish(materials.top,"#211f3a","#b0a0c5",0.014);
   // Metals need a balanced dielectric response in this lightweight scene (no HDR reflection probe).
   [materials.trim,materials.gold,materials.silver,materials.silverMetal].forEach((material,index)=>{
     material.metalness=[0.34,0.46,0.38,0.44][index];
@@ -2563,25 +2609,37 @@ function buildEnvironment(scene) {
 
   function addOrnamentalArch(x,z,width,title,subtitle){
     const arch=new THREE.Group();arch.position.set(x,0.78,z);island.add(arch);
-    const radius=width/2-0.38;
+    const vermilion=makeMaterial(0x68283b,0.44,0.18,{clearcoat:0.72});
+    const lacquer=makeMaterial(0x21182b,0.38,0.25,{clearcoat:0.82});
+    const half=width/2-0.3;
     [-1,1].forEach(side=>{
-      const px=side*radius;
-      addMesh(arch,new THREE.CylinderGeometry(0.28,0.36,3.1,16),materials.darkStone,[px,1.55,0]);
-      addMesh(arch,new THREE.CylinderGeometry(0.39,0.39,0.18,16),materials.gold,[px,2.95,0]);
-      addMesh(arch,new THREE.CylinderGeometry(0.32,0.32,0.14,16),materials.trim,[px,3.12,0]);
-      addMesh(arch,new THREE.OctahedronGeometry(0.24,1),materials.crystal,[px,3.34,0],[0.75,1.35,0.75],false,false);
-      addCollider(x+px,z,0.46,title+"門柱");
+      const px=side*half;
+      addMesh(arch,new THREE.CylinderGeometry(0.18,0.24,2.85,16),vermilion,[px,1.42,0]);
+      addMesh(arch,new THREE.CylinderGeometry(0.29,0.3,0.13,16),materials.gold,[px,2.87,0]);
+      addCollider(x+px,z,0.4,title+"門柱");
     });
-    // Pointed double-lancet arches repeat the castle and park entrance language.
-    const crown=addMesh(arch,new THREE.TubeGeometry(
-      makeLancetArchCurve(0,3.06,0,width-0.76,1.55),72,0.13,10,false),materials.gold,null,null,false,false);
-    const inner=addMesh(arch,new THREE.TubeGeometry(
-      makeLancetArchCurve(0,3.09,-0.065,width-1.18,1.34),64,0.038,8,false),materials.crystal,null,null,false,false);
-    const crest=addMesh(arch,new THREE.OctahedronGeometry(0.25,1),materials.crystal,[0,4.69,0],[0.8,1.2,0.8],false,false);
-    crest.rotation.y=Math.PI/4;
-    addMesh(arch,new THREE.TorusGeometry(0.44,0.022,6,40),materials.silverMetal,[0,4.69,0.06],null,false,false);
+    addMesh(arch,new THREE.BoxGeometry(width,0.34,0.58),lacquer,[0,3.02,0]);
+    addMesh(arch,new THREE.BoxGeometry(width*0.91,0.1,0.66),vermilion,[0,2.76,0]);
+    const curve=new THREE.CatmullRomCurve3([
+      new THREE.Vector3(-half-0.35,3.05,0),new THREE.Vector3(-half*0.62,3.19,0),
+      new THREE.Vector3(0,3.12,0),new THREE.Vector3(half*0.62,3.19,0),
+      new THREE.Vector3(half+0.35,3.05,0)
+    ]);
+    addMesh(arch,new THREE.TubeGeometry(curve,56,0.09,8,false),materials.gold,null,null,false,false);
+    const rope=new THREE.CatmullRomCurve3([
+      new THREE.Vector3(-half*0.72,2.82,0.38),new THREE.Vector3(0,2.62,0.4),
+      new THREE.Vector3(half*0.72,2.82,0.38)
+    ]);
+    addMesh(arch,new THREE.TubeGeometry(rope,48,0.035,6,false),materials.gold,null,null,false,false);
+    for(let paper=0;paper<5;paper++){
+      const shape=new THREE.Shape();shape.moveTo(-0.07,0.12);shape.lineTo(0.07,0.12);
+      shape.lineTo(0.07,-0.04);shape.lineTo(0.025,-0.1);shape.lineTo(0.07,-0.18);
+      shape.lineTo(0.07,-0.34);shape.lineTo(-0.07,-0.34);shape.lineTo(-0.07,-0.18);
+      shape.lineTo(-0.025,-0.1);shape.lineTo(-0.07,-0.04);shape.closePath();
+      addMesh(arch,new THREE.ShapeGeometry(shape),ivory,[(-2+paper)*half*0.28,2.74,0.42],null,false,false);
+    }
     const sign=makeLabelSprite({title,subtitle});
-    if(sign){sign.position.set(0,4.17,0.22);sign.scale.set(width*0.72,0.92,1);arch.add(sign)}
+    if(sign){sign.position.set(0,3.95,0.24);sign.scale.set(width*0.68,0.86,1);arch.add(sign)}
     return arch;
   }
 
@@ -2612,19 +2670,23 @@ function buildEnvironment(scene) {
   // Moonlit path lanterns: a restrained, repeatable fixture that gives the
   // pedestrian routes a deliberate rhythm without filling the paths with props.
   function addPathLantern(x,z,scale=1,tint=PALETTE.gold){
-    const lamp=new THREE.Group();lamp.position.set(x,0.78,z);lamp.scale.setScalar(scale);island.add(lamp);
-    addMesh(lamp,new THREE.CylinderGeometry(0.25,0.34,0.16,16),materials.darkStone,[0,0.08,0]);
-    const footRing=addMesh(lamp,new THREE.TorusGeometry(0.25,0.035,7,32),materials.gold,[0,0.17,0]);footRing.rotation.x=Math.PI/2;
-    addMesh(lamp,new THREE.CylinderGeometry(0.075,0.12,1.18,12),materials.silverMetal,[0,0.78,0]);
-    addMesh(lamp,new THREE.CylinderGeometry(0.14,0.18,0.12,12),materials.gold,[0,1.38,0]);
-    const cage=new THREE.Group();cage.position.set(0,1.68,0);lamp.add(cage);
-    const glass=new THREE.MeshPhysicalMaterial({color:tint,emissive:tint,emissiveIntensity:0.52,roughness:0.16,metalness:0.16,transparent:true,opacity:0.82,clearcoat:1});
-    addMesh(cage,new THREE.OctahedronGeometry(0.31,1),glass,[0,0,0],[0.78,1.12,0.78],false,false);
-    const halo=addMesh(cage,new THREE.TorusGeometry(0.39,0.025,6,40),materials.gold,[0,0,0]);halo.rotation.x=Math.PI/2;
-    addMesh(cage,new THREE.OctahedronGeometry(0.11,1),materials.lampGlow,[0,0.48,0],[0.7,1.35,0.7],false,false);
-    addMesh(lamp,new THREE.ConeGeometry(0.22,0.34,8),materials.trim,[0,2.13,0],null,false,false);
-    const finial=addMesh(lamp,new THREE.OctahedronGeometry(0.105,1),materials.crystal,[0,2.38,0],[0.72,1.35,0.72],false,false);
-    finial.rotation.y=Math.PI/4;
+    const lamp=new THREE.Group();lamp.name="JapanesePaperLantern";
+    lamp.position.set(x,0.78,z);lamp.scale.setScalar(scale);island.add(lamp);
+    const wood=makeMaterial(0x2a1b2c,0.5,0.2,{clearcoat:0.62});
+    addMesh(lamp,new THREE.CylinderGeometry(0.29,0.42,0.16,12),materials.darkStone,[0,0.08,0]);
+    const foot=addMesh(lamp,new THREE.TorusGeometry(0.29,0.03,7,32),materials.gold,[0,0.17,0]);foot.rotation.x=Math.PI/2;
+    addMesh(lamp,new THREE.CylinderGeometry(0.09,0.12,0.76,12),wood,[0,0.6,0]);
+    addMesh(lamp,new THREE.BoxGeometry(0.72,0.68,0.72),wood,[0,1.28,0]);
+    const paper=new THREE.MeshPhysicalMaterial({color:0xe3c9c2,emissive:tint,emissiveIntensity:0.3,roughness:0.84,transparent:true,opacity:0.9,side:THREE.DoubleSide});
+    addMesh(lamp,new THREE.BoxGeometry(0.53,0.48,0.53),paper,[0,1.28,0],null,false,false);
+    for(let side=0;side<4;side++){
+      const angle=side*Math.PI/2;
+      const rib=addMesh(lamp,new THREE.BoxGeometry(0.035,0.62,0.035),materials.gold,[Math.sin(angle)*0.29,1.28,Math.cos(angle)*0.29]);
+      rib.rotation.y=angle;
+    }
+    addMesh(lamp,new THREE.CylinderGeometry(0.42,0.35,0.13,8),wood,[0,1.68,0]);
+    addMesh(lamp,new THREE.ConeGeometry(0.48,0.24,8),materials.roof,[0,1.82,0]);
+    addMesh(lamp,new THREE.SphereGeometry(0.06,10,8),materials.gold,[0,1.97,0],null,false,false);
   }
   [
     [-3.35,35,0.88], [3.35,35,0.88],
@@ -2789,29 +2851,25 @@ function buildEnvironment(scene) {
 
   // Ornate lanterns and crystal groves add life to the walkways; no placeholder visitors are spawned.
   function addParkLamp(x,z,scale=1,hasLocalLight=false){
-    const lamp=new THREE.Group();lamp.position.set(x,0.72,z);lamp.scale.setScalar(scale);island.add(lamp);
-    addMesh(lamp,new THREE.CylinderGeometry(0.25,0.32,0.2,12),materials.darkStone,[0,0.1,0]);
-    addMesh(lamp,new THREE.TorusGeometry(0.27,0.045,8,32),materials.gold,[0,0.19,0]).rotation.x=Math.PI/2;
-    addMesh(lamp,new THREE.CylinderGeometry(0.095,0.16,2.28,16),materials.darkStone,[0,1.35,0]);
+    const lamp=new THREE.Group();lamp.name="JapaneseStoneAndon";
+    lamp.position.set(x,0.72,z);lamp.scale.setScalar(scale);island.add(lamp);
+    const wood=makeMaterial(0x2c1c2b,0.52,0.18,{clearcoat:0.72});
+    addMesh(lamp,new THREE.CylinderGeometry(0.3,0.4,0.18,12),materials.darkStone,[0,0.09,0]);
+    const rim=addMesh(lamp,new THREE.TorusGeometry(0.31,0.035,7,32),materials.gold,[0,0.19,0]);rim.rotation.x=Math.PI/2;
+    addMesh(lamp,new THREE.CylinderGeometry(0.1,0.15,2.05,12),wood,[0,1.27,0]);
+    addMesh(lamp,new THREE.CylinderGeometry(0.16,0.21,0.13,12),materials.gold,[0,2.33,0]);
+    const housing=new THREE.Group();housing.position.set(0,2.62,0);lamp.add(housing);
+    const paper=new THREE.MeshPhysicalMaterial({color:0xe8d7cf,emissive:0xffcf9a,emissiveIntensity:0.4,roughness:0.86,side:THREE.DoubleSide});
+    addMesh(housing,new THREE.BoxGeometry(0.56,0.62,0.56),paper,[0,0,0],null,false,false);
     for(let k=0;k<4;k++){
-      const rib=addMesh(lamp,new THREE.BoxGeometry(0.026,1.82,0.026),materials.gold,[0,1.36,0.14]);
-      rib.rotation.y=k*Math.PI/2;
+      const angle=k*Math.PI/2;
+      const bar=addMesh(housing,new THREE.BoxGeometry(0.045,0.76,0.045),wood,[Math.sin(angle)*0.27,0,Math.cos(angle)*0.27]);
+      bar.rotation.y=angle;
     }
-    addMesh(lamp,new THREE.TorusGeometry(0.19,0.04,8,32),materials.trim,[0,2.42,0]).rotation.x=Math.PI/2;
-    addMesh(lamp,new THREE.CylinderGeometry(0.24,0.3,0.16,12),materials.gold,[0,2.55,0]);
-    // Hexagonal glass lantern cage around a warm crystal lamp.
-    for(let k=0;k<6;k++){
-      const a=k/6*Math.PI*2;
-      addMesh(lamp,new THREE.CylinderGeometry(0.025,0.025,0.48,8),materials.silverMetal,
-        [Math.cos(a)*0.19,2.85,Math.sin(a)*0.19]);
-      addMesh(lamp,new THREE.SphereGeometry(0.045,8,8),materials.gold,
-        [Math.cos(a)*0.19,3.11,Math.sin(a)*0.19],null,false,false);
-    }
-    const glass=addMesh(lamp,new THREE.OctahedronGeometry(0.22,1),materials.lampGlow,[0,2.86,0],[0.82,1.12,0.82],null,false,false);
-    const halo=addMesh(lamp,new THREE.TorusGeometry(0.34,0.032,8,40),materials.gold,[0,2.84,0]);halo.rotation.x=Math.PI/2;
-    addMesh(lamp,new THREE.ConeGeometry(0.28,0.34,8),materials.trim,[0,3.28,0]);
-    addMesh(lamp,new THREE.OctahedronGeometry(0.15,1),materials.crystal,[0,3.56,0],[0.68,1.42,0.68],null,false,false);
-    if(hasLocalLight){const glow=new THREE.PointLight(0xffd48d,0.48,5.5,2);glow.position.set(0,2.82,0);lamp.add(glow);}
+    addMesh(housing,new THREE.BoxGeometry(0.68,0.09,0.68),wood,[0,0.4,0]);
+    addMesh(housing,new THREE.ConeGeometry(0.48,0.34,4),materials.roof,[0,0.61,0]);
+    addMesh(lamp,new THREE.OctahedronGeometry(0.1,1),materials.crystal,[0,3.04,0],[0.7,1.35,0.7],null,false,false);
+    if(hasLocalLight){const glow=new THREE.PointLight(0xffd1a1,0.42,4.2,2);glow.position.set(0,2.62,0);lamp.add(glow);}
   }
   [
     [-4,25],[4,25],[-5,14],[5,14],[-10,2],[10,2],[-17,8],[-26,8],
