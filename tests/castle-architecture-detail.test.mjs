@@ -40,22 +40,28 @@ test("lancet arch control points form a centred, symmetric pointed profile", () 
   assert.equal(leftShoulder.y, rightShoulder.y);
 });
 
-test("castle entrance uses nested lancet trim and stair balustrades", () => {
+test("moon shrine uses a five-tier roof, shoji panels and a front stair", () => {
   const castleStart = source.indexOf("function buildCastle(");
   const castleEnd = source.indexOf("function buildObservatory(", castleStart);
   const castle = source.slice(castleStart, castleEnd);
-  assert.ok(castle.includes("makeLancetArchCurve(0,1.37,2.17,1.62,1.47)"));
-  assert.ok(castle.includes("makeLancetArchCurve(0,1.43,2.215,1.39,1.35)"));
-  assert.ok(castle.includes("Fine twin balustrades finish the grand stair"));
-  assert.ok(castle.includes("new THREE.CylinderGeometry(0.032,0.046,postHeight,10)"));
+  assert.match(castle, /const tiers=\[/);
+  assert.match(castle, /function shojiPanels/);
+  assert.match(castle, /function tierRoof/);
+  assert.match(castle, /new THREE\.BoxGeometry\(1\.62,1\.7,0\.11\)/);
+  assert.match(castle, /for\(let step=0;step<5;step\+\+\)/);
+  assert.match(castle, /new THREE\.CatmullRomCurve3\(edgePoints,true/);
+});
 });
 
-test("park threshold repeats the castle lancet motif at three nested depths", () => {
+test("park threshold uses a torii, shimenawa and paper shide", () => {
   const gateStart = source.indexOf("function buildEntranceGate(");
   const gateEnd = source.indexOf("function buildTicketBooth(", gateStart);
   const gate = source.slice(gateStart, gateEnd);
-  assert.ok(gate.includes("makeLancetArchCurve(0,3.72,0,6.24,3.05)"));
-  assert.ok(gate.includes("makeLancetArchCurve(0,3.72,-0.04,5.72,2.78)"));
-  assert.ok(gate.includes("makeLancetArchCurve(0,3.72,-0.08,5.28,2.55)"));
-  assert.ok(gate.includes("Repeat the castle's pointed lancet profile"));
+  assert.match(gate, /MoonlitToriiEntrance/);
+  assert.match(gate, /kasagi/);
+  assert.match(gate, /ropeCurve/);
+  assert.match(gate, /new THREE\.ShapeGeometry\(shape\)/);
+  assert.match(gate, /for\(let step=0;step<4;step\+\+\)/);
+  assert.match(gate, /new THREE\.TorusGeometry\(0\.78,0\.025,7,72\)/);
+});
 });
