@@ -18,11 +18,13 @@ test("production Pages workflow is manual-dispatch only", () => {
   const triggers = triggerBlock(pages);
   assert.match(triggers, /^  workflow_dispatch:/m);
   assert.doesNotMatch(triggers, /^  (?:push|pull_request|schedule|workflow_run):/m);
+  assert.match(triggers, /approved_commit_sha:[\s\S]*?type: string/);
   assert.match(triggers, /confirm_release:[\s\S]*?default: false/);
   assert.match(pages, /github\.event_name == 'workflow_dispatch'/);
   assert.match(pages, /github\.ref == 'refs\/heads\/main'/);
   assert.match(pages, /github\.actor == 'Edward11031709'/);
   assert.match(pages, /inputs\.confirm_release == true/);
+  assert.match(pages, /inputs\.approved_commit_sha == github\.sha/);
   assert.doesNotMatch(pages, /github\.event_name == 'push'/);
 });
 
