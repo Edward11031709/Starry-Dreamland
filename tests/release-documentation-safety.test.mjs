@@ -55,5 +55,5 @@ test("agent and release documents prohibit automation from merging or publishing
 test("release guides never instruct direct uploads or auto publication", () => {
   assert.doesNotMatch(guide, /Add file\s*→\s*Upload files/);
   assert.doesNotMatch(guide, /push.*main.*部署/i);
-  assert.doesNotMatch(checklist, /自動化.*觸發 production workflow/);
+  assert.match(checklist, /自動化只更新開發分支／PR；沒有合併 PR、推送 main 或觸發 production workflow/);
 });
