@@ -1,14 +1,16 @@
 # 星夢樂園版本與發布狀態
 
-## 2026-11-30：PR #33 已合併與例行自動發布政策候選
+## 2026-11-30：正式發布改為使用者手動觸發（本分支候選，尚未合併）
 
-- PR #33「五種旅人類型臉型與眼型輪廓差異化」已由 owner 核准後合併；squash merge commit：`aa19c986e062319301f9f34b0e5a9940cd674d0b`。CI run #248（46217117530）驗證最新 PR HEAD 成功，Node tests **93 passed／0 failed**；合併後尚未完成 Pages 正式部署核對。
-- 本次角色更新依既有 avatarType 提供五種臉型／眼型比例，沒有新增 appearance JSON 欄位，也沒有修改 Supabase schema、帳號、玩家資料、星塵或服裝所有權。它是程序化動漫臉部精修，不是完整高品質動漫骨架角色模型。
-- PR #32 的通用臉型已被 PR #33 的五類臉型取代，不再另行合併。PR #27 含舊版髮束／睫線與禮服摺線，分支與目前 main 已分歧；只移植尚未存在的獨立摺線修改，不直接合併整個過期分支。
-- PR #34 的手動發布文件修正已由新分支 `feature/owner-approved-routine-pages-release-20261130` 重新整合，並改成「一般低風險更新於 owner 合併、CI 成功後自動發布；重大美術／玩法／效能／資料安全更新先由使用者測試批准」。
-- 本分支修改 Pages workflow 加入 owner-only `push: main` 部署路徑；PR 事件仍只驗證，手動 dispatch 仍保留 owner + main + confirm_release=true gate。正式部署使用 production Environment。
-- **production Environment Required reviewers 與允許部署分支尚未由目前 GitHub 連線核實；main branch protection API 曾回報 protected=false／rulesets 空。** 此候選不能宣稱 Repository 保護已完備。部署流程仍須以 Actions 實際結果為準。
-- 本分支不修改 Supabase、正式玩家資料、星塵、服裝所有權或任何玩家資料，也不會自動發布重大美術候選。
+- 本次檢查確認最新 `main` HEAD 為 `2e2052cdcd9023a8af51ba1bfe57adaeef12205c`。該 commit 的 `.github/workflows/pages.yml` 仍含 `push: branches: [main]`，且 deploy 條件允許 owner 的 main push 自動部署；這與使用者最新明確要求「任何每日執行不得自行發布」衝突。
+- 本分支 `feature/manual-only-production-release-20261130` 以該 main SHA 建立，候選修正為：將 PR／dev／feature 驗證移至獨立 `.github/workflows/ci.yml`；正式 `pages.yml` 僅保留 `workflow_dispatch`，並要求 main、owner 與 `confirm_release=true`。
+- 本分支同時修正 AGENT、README、發布流程與檢查表，明確禁止自動化合併 PR、推送 main、觸發 production workflow、修改 Pages 正式設定或發布。
+- 這些變更目前只在候選分支，尚未建立 PR、尚未合併、尚未部署；main 仍保留上述 owner main-push 自動部署風險。不得推送 main。
+- 最新文件記載的最近一次可確認成功正式 Pages 部署為 Actions #185（run ID `45029236953`，2026-11-22），來源 SHA：`549443d377c5db5e1ad9abb6f045bc90311eeec0`。本次 GitHub 連線未取得 main 的 push workflow runs（commit-run wrapper 只回傳 PR-triggered runs，結果為空），combined status 亦沒有狀態；公開 `release.json` 無法由目前外部讀取工具存取，因此不能確認是否有更新的正式部署。
+- 目前可查到的開啟中 PR 僅 #27。其分支 `feature/avatar-fabric-drape-20261124` 相對 main 為 ahead 7／behind 59、compare status `diverged`，不適合直接合併或作為本次開發基底；沒有修改或關閉該 PR。
+- 本次不修改 Supabase schema／RLS／RPC／migration、正式玩家資料、星塵、服裝所有權或任何玩家資料；不執行正式部署。
+
+---
 
 ## 2026-11-29 旅人臉型與眼型輪廓候選更新
 
