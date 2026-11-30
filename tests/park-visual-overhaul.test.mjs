@@ -31,7 +31,6 @@ test("moonlit trees use layered sakura blossoms and instanced curved branches", 
   assert.match(tree, /petals\.instanceMatrix\.needsUpdate=true/);
   assert.doesNotMatch(tree, /new THREE\.ConeGeometry/);
 });
-});
 
 test("castle landmark is a detailed five-tier Japanese spirit shrine", () => {
   const castle = section("function buildCastle(", "function buildObservatory(");
@@ -41,7 +40,6 @@ test("castle landmark is a detailed five-tier Japanese spirit shrine", () => {
   assert.match(castle, /function tierRoof/);
   assert.match(castle, /const kasagi|new THREE\.CatmullRomCurve3\(edgePoints,true/);
   assert.match(castle, /狛犬|guardian/);
-});
 });
 
 test("observatory has an enlarged ribbed dome and a detailed telescope", () => {
@@ -61,7 +59,6 @@ test("park entrance is framed by a vermilion torii and ritual approach", () => {
   assert.match(gate, /for\(let step=0;step<4;step\+\+\)/);
   assert.match(gate, /2\.78/);
 });
-});
 
 test("ticket booth is an octagonal pavilion with a ribbed lantern roof", () => {
   const booth = section("function buildTicketBooth(", "function buildCarousel(");
@@ -79,7 +76,6 @@ test("district gateways repeat the Japanese torii, rope and shide design", () =>
   assert.match(environment, /new THREE\.CylinderGeometry\(0\.18,0\.24,2\.85,16\)/);
   assert.match(environment, /addOrnamentalArch\(0,18\.2,8\.6,"月櫻參道"/);
   assert.match(environment, /addOrnamentalArch\(-17\.2,5\.7,7\.3/);
-});
 });
 
 test("castle approach includes a matched pair of moonlit reflecting pools", () => {
