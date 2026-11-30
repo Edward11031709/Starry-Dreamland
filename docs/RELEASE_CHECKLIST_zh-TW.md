@@ -22,7 +22,7 @@
 - [ ] 使用者本人決定是否將已批准 PR 合併至 main；自動化不得合併。
 - [ ] 確認 main HEAD 與已批准候選 SHA 一致。
 - [ ] GitHub Pages production workflow 僅由 `workflow_dispatch` 觸發。
-- [ ] 手動執行時選擇 `main`，並將 `confirm_release=true`。
+- [ ] 手動執行時選擇 `main`，填入已批准的完整 `approved_commit_sha`，並將 `confirm_release=true`；SHA 不相符時 deploy 必須跳過。
 - [ ] deploy job 驗證 actor 為 `Edward11031709`、ref 為 `refs/heads/main`，且通過 production Environment 審核。
 - [ ] 同一筆 workflow run 的 validate 與 deploy job 均成功。
 - [ ] 公開網站 `release.json` 的 commit SHA 與已批准的 main SHA 一致。
