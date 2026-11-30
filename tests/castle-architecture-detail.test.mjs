@@ -63,4 +63,3 @@ test("park threshold uses a torii, shimenawa and paper shide", () => {
   assert.match(gate, /for\(let step=0;step<4;step\+\+\)/);
   assert.match(gate, /new THREE\.TorusGeometry\(0\.78,0\.025,7,72\)/);
 });
-});
