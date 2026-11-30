@@ -4,7 +4,7 @@
 
 | 批次 | 資產 | 作者／來源 | 資產頁 | CDN GLB | 授權 | 用途 |
 |---|---|---|---|---|---|---|
-| 1 | City Cathedral | 3DAssets.dev／Fantasy MMO City And Townsfolk 貢獻者（AI 使用為貢獻者申報） | https://3dassets.dev/assets/fantasy-mmo-city-and-townsfolk-city-cathedral-260bcd65 | https://cdn.3dassets.dev/assets/32747/v1/model.glb | CC0 1.0 | 星夢城堡主體 |
+| 1（歷史、已停用） | City Cathedral | 3DAssets.dev／Fantasy MMO City And Townsfolk 貢獻者（AI 使用為貢獻者申報） | https://3dassets.dev/assets/fantasy-mmo-city-and-townsfolk-city-cathedral-260bcd65 | https://cdn.3dassets.dev/assets/32747/v1/model.glb | CC0 1.0 | 2026-11-30 起不再載入；主地標已改為程序化五重塔神社 |
 | 1 | Arcane Mage Tower | 3DAssets.dev／Fantasy MMO City And Townsfolk 貢獻者（AI 使用為貢獻者申報） | https://3dassets.dev/assets/fantasy-mmo-city-and-townsfolk-arcane-mage-tower-3270d276 | https://cdn.3dassets.dev/assets/32746/v1/model.glb | CC0 1.0 | 星辰觀測站主體 |
 | 1 | Plaza Fountain | 3DAssets.dev／Fantasy MMO City And Townsfolk 貢獻者（AI 使用為貢獻者申報） | https://3dassets.dev/assets/fantasy-mmo-city-and-townsfolk-plaza-fountain-9b482127 | https://cdn.3dassets.dev/assets/32770/v1/model.glb | CC0 1.0 | 中央廣場噴泉 |
 | 2 | Carousel | 3DAssets.dev／Theme Park Rides and Coasters 貢獻者（AI 使用為貢獻者申報） | https://3dassets.dev/assets/theme-park-rides-and-coasters-theme-park-rides-and-coa-b3ccf619 | https://cdn.3dassets.dev/assets/28656/v1/model.glb | CC0 1.0 | 星光旋轉木馬 |
@@ -98,3 +98,16 @@
 - 主城堡中性石材底色偏冷紫灰；木馬與摩天輪底色貼圖在載入時計算一次色相映射（紅→紫、黃→香檳金、藍→靛藍），保留像素亮度與 alpha，不覆蓋 normal、roughness、metalness、AO 或 emissive maps。單張貼圖超過 4 MP 或 Canvas 無法安全讀取時回退原始貼圖。
 - 若模型無法下載、SHA-256 不符或缺少必要樞紐，保留原本程序化設施，不留下無法搭乘的半成品。
 - 自動化測試不代表真實 WebGL 美術驗收；建築與設施比例、材質、碰撞、乘坐效果與手機 FPS 仍待瀏覽器實測。
+
+
+## 2026-11-30：月見神域與動漫旅人（重大美術候選，尚未發布）
+
+- 已從 active asset loader 移除西式 City Cathedral／Castle Keep 主城模型；原 CC0 來源列保留作歷史紀錄，但不再覆蓋目前的程序化五重塔。
+- 主地標「月見神域」由五層深靛瓦頂、上翹簷線、暗紅漆柱、和紙障子窗、金屬脊飾、石階與狛犬守護像構成；原 StarDreamCastle root name 與正面入口碰撞區保留，以降低對移動／地圖既有系統的影響。
+- 外圍主入口與分區拱門改為朱紅鳥居、注連繩與紙垂；沿路晶石燈具改為和紙行燈／石燈籠造型。
+- 樹冠改為粉櫻、淡紫與月白混色的 InstancedMesh 花團；主背景加入月輪與低密度靈霧。
+- 建築與地面在原有獨立 PBR albedo／normal／roughness 基礎上疊加程序化水洗顏料紋理及細微 bump map；不是單純改色，也未扁平化原 normal／roughness 通道。
+- 旅人角色加強動漫頭部比例、眼白／虹膜／瞳孔／眼部高光、眼線與髮束，服裝改為交領、和風寬袖、腰帶結飾與緞面摺線；髮型、髮色、膚色、accentColor、avatarType 與外觀保存格式沿用既有欄位。
+- 本批未匯入新的外部角色或大型場景 GLB；未加入 NPC／假玩家；未修改 Supabase schema／RLS／RPC／migration、玩家帳號、星塵、服裝持有權或遊戲紀錄。
+- 真正視覺驗收仍需桌機及手機橫向 WebGL 預覽，檢查五重塔遠近景、第一人稱碰撞通道、角色正面／側面／背面、髮型遮擋、材質明暗及 FPS。CI 結構測試不能代替美術驗收。
+- 候選分支：feature/onmyoji-painted-world-and-anime-traveler-20261130；此重大改版不會自動部署，待使用者測試批准後才可合併與發布。

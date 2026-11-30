@@ -1,5 +1,17 @@
 # 星夢樂園版本與發布狀態
 
+
+## 2026-11-30：月見神域／動漫旅人重大美術候選（未發布）
+
+- 候選分支：feature/onmyoji-painted-world-and-anime-traveler-20261130，基於已合併的主線提交 2e2052cdcd9023a8af51ba1bfe57adaeef12205c。
+- 本候選已將主城堡換為五重塔式「月見神域」、入口與分區拱門換成朱紅鳥居、沿路燈具改為和紙燈籠、樹冠改為混色櫻花花團，並加入月輪／靈霧與手繪水洗 PBR 紋理。
+- 旅人加強動漫頭身比例、眼睛細節與髮束、和風交領、寬袖、腰帶結飾及衣褶。仍沿用原有角色類型和外觀欄位。
+- 已修正主城入口碰撞缺口，保留 StarDreamCastle 目標名稱；外部 Castle Keep 已從 active asset list 移除，不再以西式城堡覆蓋新神社。
+- 自動測試新增 tests/onmyoji-anime-art-direction.test.mjs，並更新 Castle／asset catalog 舊斷言。尚待確認完整 CI；WebGL 實機視覺、移動碰撞與手機 FPS 未驗收。
+- 本候選不修改 Supabase、玩家資料、星塵、服裝所有權、遊戲紀錄或社交資料；沒有新增假 NPC。
+- **狀態：僅候選，未合併、未發布。** 依使用者要求，這屬重大美術改版，必須先由使用者預覽／測試並明確同意後才可合併與公開發布。
+
+
 ## 2026-11-30：PR #33 已合併與例行自動發布政策候選
 
 - PR #33「五種旅人類型臉型與眼型輪廓差異化」已由 owner 核准後合併；squash merge commit：`aa19c986e062319301f9f34b0e5a9940cd674d0b`。CI run #248（46217117530）驗證最新 PR HEAD 成功，Node tests **93 passed／0 failed**；合併後尚未完成 Pages 正式部署核對。

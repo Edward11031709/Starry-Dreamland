@@ -19,7 +19,6 @@ let activeWorld = null;
 const PREMIUM_AVATAR_DETAIL_BATCH = 4;
 
 const PREMIUM_PARK_ASSETS = [
-  {id:"castle-keep",name:"星夢城堡",url:"https://tevy.dev/models/castle-keep/v2/lod0.glb",mobileUrl:"https://tevy.dev/models/castle-keep/v2/lod1.glb",source:"https://tevy.dev/models/castle-keep",sha256Lod0:"e28e3d31fd547cafc484e453d384f30554d82c55bd98535308b4c844ac8411e0",sha256Lod1:"8dea85a015a2d60c05709357174504b59c858fb79fa4050301771591a77b9f2f",themeGrade:"starry-castle",height:17.2,target:"StarDreamCastle",batch:1,motionType:"castle-portcullis"},
   {id:"arcane-observatory",name:"星辰觀測站",url:"https://cdn.3dassets.dev/assets/32746/v1/model.glb",source:"https://3dassets.dev/assets/fantasy-mmo-city-and-townsfolk-arcane-mage-tower-3270d276",height:5.4,target:"StargazerObservatory",batch:1,animation:"crystal-spin"},
   {id:"plaza-fountain",name:"星夢廣場噴泉",url:"https://cdn.3dassets.dev/assets/32770/v1/model.glb",source:"https://3dassets.dev/assets/fantasy-mmo-city-and-townsfolk-plaza-fountain-9b482127",height:3.4,batch:1,position:[0,0.72,-5.8]},
   {id:"alchemist-shop",name:"星辰煉金工坊",url:"https://cdn.3dassets.dev/assets/32732/v1/model.glb",source:"https://3dassets.dev/assets/fantasy-mmo-city-and-townsfolk-alchemist-shop-d5f14853",height:7.6,batch:4,position:[25.5,0.87,25],rotationY:-2.33,animations:["crystal-spin","sign-sway"],colliderRadius:3.8,discovery:{id:"astral-alchemy-workshop",name:"星辰煉金工坊",description:"在手繪木造工坊裡尋找旋轉的魔法晶石與星塵配方",radius:5.2}},
@@ -822,6 +821,45 @@ function applyPattern(material,kind,base,seam,accent,repeatX=3,repeatY=3){
   return material;
 }
 
+function applyOnmyojiPaintedFinish(material,baseTint="#252440",pigment="#b49bc7",bumpScale=0.018){
+ if(!material||!material.map||!material.map.image)return material;
+ const source=material.map.image,width=source.width||source.naturalWidth||512,height=source.height||source.naturalHeight||512;
+ if(!width||!height)return material;
+ const canvas=document.createElement("canvas");canvas.width=width;canvas.height=height;
+ const context=canvas.getContext("2d");if(!context)return material;
+ context.drawImage(source,0,0,width,height);
+ context.save();context.globalCompositeOperation="soft-light";context.globalAlpha=0.38;
+ context.fillStyle=baseTint;context.fillRect(0,0,width,height);context.restore();
+ const seed=n=>{const v=Math.sin(n*127.1+19.19)*43758.5453;return v-Math.floor(v);};
+ context.save();context.globalCompositeOperation="soft-light";
+ for(let i=0;i<210;i++){
+  const x=seed(i+2)*width,y=seed(i+521)*height,len=7+seed(i+911)*38;
+  context.strokeStyle=pigment;context.globalAlpha=0.035+seed(i+1171)*0.075;
+  context.lineWidth=0.5+seed(i+1601)*2.2;context.beginPath();context.moveTo(x,y);
+  context.quadraticCurveTo(x+len*0.45,y+(seed(i+1901)-0.5)*6,x+len,y+(seed(i+2203)-0.5)*9);context.stroke();
+ }
+ context.restore();
+ const texture=new THREE.CanvasTexture(canvas);texture.name=(material.map.name||"StarryPaintedSurface")+"_InkWash";
+ texture.colorSpace=THREE.SRGBColorSpace;texture.wrapS=material.map.wrapS;texture.wrapT=material.map.wrapT;
+ texture.repeat.copy(material.map.repeat);texture.offset.copy(material.map.offset);texture.center.copy(material.map.center);
+ texture.rotation=material.map.rotation;texture.anisotropy=material.map.anisotropy||8;texture.needsUpdate=true;
+ const bumpCanvas=document.createElement("canvas");bumpCanvas.width=bumpCanvas.height=512;
+ const bump=bumpCanvas.getContext("2d");
+ if(bump){
+  bump.fillStyle="#858585";bump.fillRect(0,0,512,512);
+  for(let i=0;i<280;i++){
+   const x=seed(i+3031)*512,y=seed(i+4049)*512,w=8+seed(i+5003)*34,h=1+seed(i+6029)*3;
+   bump.fillStyle=seed(i+7013)>0.5?"rgba(220,220,220,0.24)":"rgba(52,52,52,0.22)";
+   bump.save();bump.translate(x,y);bump.rotate((seed(i+8039)-0.5)*0.35);bump.fillRect(-w/2,-h/2,w,h);bump.restore();
+  }
+  const bumpMap=new THREE.CanvasTexture(bumpCanvas);bumpMap.colorSpace=THREE.NoColorSpace;
+  bumpMap.wrapS=bumpMap.wrapT=THREE.RepeatWrapping;bumpMap.repeat.copy(texture.repeat);
+  bumpMap.anisotropy=4;bumpMap.needsUpdate=true;material.bumpMap=bumpMap;material.bumpScale=bumpScale;
+ }
+ material.map=texture;material.roughness=Math.max(material.roughness||0.7,0.62);material.needsUpdate=true;
+ return material;
+}
+
 function createReflectionEnvironment(renderer,scene){
   const canvas=document.createElement("canvas");canvas.width=1024;canvas.height=512;
   const ctx=canvas.getContext("2d");
@@ -1106,69 +1144,50 @@ function addCrystal(parent, x, y, z, size, color) {
 }
 
 function createTree(parent,x,z,scale,materials){
- const tree=new THREE.Group();tree.position.set(x,0.62,z);tree.scale.setScalar(scale);parent.add(tree);
- const wood=materials.wood||makeMaterial(0x3b2e4c,0.84,0.12);
- const foliageA=materials.foliageA||makeMaterial(0x405775,0.95,0.02);
- const silver=materials.silverMetal||makeMaterial(0xb8c9e2,0.3,0.52);
- const gold=materials.gold||makeMaterial(0xe9d09a,0.28,0.52);
- addMesh(tree,new THREE.CylinderGeometry(0.42,0.5,0.14,24),materials.darkStone,[0,0.07,0]);
- const rootRing=addMesh(tree,new THREE.TorusGeometry(0.39,0.035,8,48),gold,[0,0.16,0]);rootRing.rotation.x=Math.PI/2;
- const trunkProfile=[
-  new THREE.Vector2(0,0),new THREE.Vector2(0.16,0),new THREE.Vector2(0.2,0.35),
-  new THREE.Vector2(0.14,0.82),new THREE.Vector2(0.12,1.25),new THREE.Vector2(0.15,1.68),
-  new THREE.Vector2(0.1,2.08),new THREE.Vector2(0.045,2.34),new THREE.Vector2(0,2.42)
- ];
- addMesh(tree,new THREE.LatheGeometry(trunkProfile,16),wood,[0,0.14,0]);
-
- // Five sculpted structural limbs share one instanced draw call.
- const branchGeometry=new THREE.CylinderGeometry(0.035,0.065,1.25,7);
- const branches=new THREE.InstancedMesh(branchGeometry,silver,5);
- const branchDummy=new THREE.Object3D();
- for(let branch=0;branch<5;branch++){
-  const angle=branch/5*Math.PI*2+0.24;
-  const from=new THREE.Vector3(0,1.15,0);
-  const to=new THREE.Vector3(Math.cos(angle)*0.92,1.94,Math.sin(angle)*0.92);
+ const tree=new THREE.Group();
+ tree.name="MoonlitSakuraTree";tree.position.set(x,0.62,z);tree.scale.setScalar(scale);parent.add(tree);
+ const wood=materials.wood||makeMaterial(0x33202b,0.88,0.08);
+ const bark=makeMaterial(0x3c2636,0.88,0.05);
+ const gold=materials.gold||makeMaterial(0xd9bd8a,0.32,0.52);
+ addMesh(tree,new THREE.CylinderGeometry(0.44,0.54,0.15,24),materials.darkStone,[0,0.075,0]);
+ const rootRing=addMesh(tree,new THREE.TorusGeometry(0.4,0.026,7,48),gold,[0,0.16,0]);rootRing.rotation.x=Math.PI/2;
+ const trunkProfile=[new THREE.Vector2(0,0),new THREE.Vector2(0.16,0),new THREE.Vector2(0.2,0.42),new THREE.Vector2(0.15,0.9),new THREE.Vector2(0.12,1.35),new THREE.Vector2(0.18,1.78),new THREE.Vector2(0.12,2.08),new THREE.Vector2(0.05,2.42),new THREE.Vector2(0,2.55)];
+ addMesh(tree,new THREE.LatheGeometry(trunkProfile,18),wood,[0,0.14,0]);
+ // Eight branching boughs support an uneven, layered canopy rather than geometric topiary.
+ const branchGeometry=new THREE.CylinderGeometry(0.035,0.07,1.25,8);
+ const branches=new THREE.InstancedMesh(branchGeometry,bark,8),dummy=new THREE.Object3D();
+ for(let i=0;i<8;i++){
+  const angle=i/8*Math.PI*2+0.18,from=new THREE.Vector3(0,1.05,0);
+  const to=new THREE.Vector3(Math.cos(angle)*(1.05+(i%2)*0.22),2.15+(i%3)*0.16,Math.sin(angle)*(1+(i%2)*0.18));
   const direction=to.clone().sub(from);
-  branchDummy.position.copy(from).add(to).multiplyScalar(0.5);
-  branchDummy.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),direction.clone().normalize());
-  branchDummy.scale.set(1,direction.length()/1.25,1);
-  branchDummy.updateMatrix();
-  branches.setMatrixAt(branch,branchDummy.matrix);
+  dummy.position.copy(from).add(to).multiplyScalar(0.5);
+  dummy.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),direction.clone().normalize());
+  dummy.scale.set(1,direction.length()/1.25,1);dummy.updateMatrix();branches.setMatrixAt(i,dummy.matrix);
  }
- branches.instanceMatrix.needsUpdate=true;
- branches.castShadow=false;branches.receiveShadow=true;
- tree.add(branches);
-
- // Six overlapping foliage masses share one instanced batch, with per-instance colour variation.
- const canopyGeometry=new THREE.DodecahedronGeometry(0.72,1);
- const canopyInstances=new THREE.InstancedMesh(canopyGeometry,foliageA,6);
- const canopyClusters=[
-  {position:[0,1.94,0],scale:[1.22,0.78,1.12],rotation:0.12,color:0x405775},
-  {position:[-0.58,1.65,0.04],scale:[0.76,0.72,0.83],rotation:0.4,color:0x526184},
-  {position:[0.56,1.67,-0.06],scale:[0.78,0.7,0.82],rotation:-0.34,color:0x756b98},
-  {position:[0,1.54,0.58],scale:[0.82,0.68,0.72],rotation:0.22,color:0x56658a},
-  {position:[0.08,1.62,-0.58],scale:[0.78,0.7,0.74],rotation:-0.28,color:0x405775},
-  {position:[0,2.36,0],scale:[0.68,0.7,0.68],rotation:0.18,color:0x756b98}
- ];
- const canopyDummy=new THREE.Object3D();
- canopyClusters.forEach((cluster,index)=>{
-  canopyDummy.position.set(...cluster.position);
-  canopyDummy.rotation.set(0,cluster.rotation,0);
-  canopyDummy.scale.set(...cluster.scale);
-  canopyDummy.updateMatrix();
-  canopyInstances.setMatrixAt(index,canopyDummy.matrix);
-  canopyInstances.setColorAt(index,new THREE.Color(cluster.color));
- });
- canopyInstances.instanceMatrix.needsUpdate=true;
- if(canopyInstances.instanceColor)canopyInstances.instanceColor.needsUpdate=true;
- canopyInstances.castShadow=true;canopyInstances.receiveShadow=true;
- tree.add(canopyInstances);
-
- // A single orbital halo and crystal crown finish the recognisable moonlit tree silhouette.
- const halo=addMesh(tree,new THREE.TorusGeometry(0.62,0.022,6,56),gold,[0,2.18,0],[1.25,1,0.88],false,false);
- halo.rotation.x=Math.PI/2;halo.rotation.z=0.18;
- const crown=addMesh(tree,new THREE.OctahedronGeometry(0.17,1),materials.crystal||silver,[0,2.62,0],[0.68,1.45,0.68],null,false,false);
- crown.rotation.z=Math.PI/4;
+ branches.instanceMatrix.needsUpdate=true;branches.castShadow=true;branches.receiveShadow=true;tree.add(branches);
+ // Instanced blossom clusters use muted cherry, pearl, mauve and moon-lavender pigments.
+ const blossomGeometry=new THREE.IcosahedronGeometry(0.48,2);
+ const blossomMaterial=new THREE.MeshPhysicalMaterial({color:0xf0c5dc,roughness:0.78,metalness:0.01,sheen:0.7,sheenColor:new THREE.Color(0xe7c6ed),sheenRoughness:0.96,clearcoat:0.08,clearcoatRoughness:0.72});
+ const blossoms=new THREE.InstancedMesh(blossomGeometry,blossomMaterial,34);
+ const palette=[0xe5bfdc,0xd6c4eb,0xf0d8e3,0xc3c5e5,0xe9c8cf];
+ const clusters=[[0,2.45,0,1.4,0.82,1.15],[-0.8,2.18,0.25,1,0.78,0.95],[0.88,2.2,0.1,1.05,0.8,0.96],[0,2.14,0.82,1.06,0.78,0.95],[-0.12,2.2,-0.82,1,0.8,0.94],[0.08,3.02,0,0.94,0.72,0.9],[-1.15,2.62,-0.22,0.72,0.68,0.75],[1.16,2.6,-0.18,0.74,0.67,0.78]];
+ for(let i=0;i<34;i++){
+  const c=clusters[i%clusters.length],layer=Math.floor(i/clusters.length),angle=i*2.3999632297;
+  const spread=layer===0?0:0.14+layer*0.035,px=c[0]+Math.cos(angle)*spread,py=c[1]+Math.sin(angle*1.7)*spread*0.55,pz=c[2]+Math.sin(angle)*spread;
+  dummy.position.set(px,py,pz);dummy.rotation.set(angle*0.24,angle*0.36,angle*0.16);
+  const size=0.72+(i%5)*0.085;dummy.scale.set(c[3]*size,c[4]*size,c[5]*size);dummy.updateMatrix();
+  blossoms.setMatrixAt(i,dummy.matrix);blossoms.setColorAt(i,new THREE.Color(palette[i%palette.length]));
+ }
+ blossoms.instanceMatrix.needsUpdate=true;if(blossoms.instanceColor)blossoms.instanceColor.needsUpdate=true;
+ blossoms.castShadow=true;blossoms.receiveShadow=true;tree.add(blossoms);
+ // A few drifting petals sit within the canopy and remain one light instanced batch.
+ const petalGeometry=new THREE.SphereGeometry(0.045,8,6),petalMaterial=new THREE.MeshBasicMaterial({color:0xf0c7e1,transparent:true,opacity:0.72});
+ const petals=new THREE.InstancedMesh(petalGeometry,petalMaterial,8);
+ for(let i=0;i<8;i++){
+  const a=i/8*Math.PI*2;dummy.position.set(Math.cos(a)*1.35,1.62+(i%3)*0.18,Math.sin(a)*1.3);
+  dummy.rotation.set(a,0,a*0.3);dummy.scale.set(1.8,0.55,1);dummy.updateMatrix();petals.setMatrixAt(i,dummy.matrix);
+ }
+ petals.instanceMatrix.needsUpdate=true;tree.add(petals);
  return tree;
 }
 
@@ -1282,205 +1301,133 @@ function buildPortal(scene,meta,x,z,materials){
  group.userData.motion={ring,inner,core,crystal,orbit,aura,phase:Math.random()*Math.PI*2};group.traverse(obj=>{obj.userData.gameId=meta.id});return group;
 }
 function buildCastle(scene,materials){
- const castle=new THREE.Group();castle.position.set(0,0.68,-18.2);castle.name="StarDreamCastle";scene.add(castle);
- // Raised courtyard and layered keep foundations.
- addMesh(castle,new THREE.CylinderGeometry(5.05,5.35,0.46,72),materials.darkStone,[0,0.12,0]);
- const baseRing=addMesh(castle,new THREE.TorusGeometry(4.98,0.105,10,96),materials.gold,[0,0.38,0]);baseRing.rotation.x=Math.PI/2;
- addMesh(castle,new THREE.CylinderGeometry(4.65,4.72,0.12,72),materials.top,[0,0.42,0]);
- addMesh(castle,new THREE.BoxGeometry(6.55,3.65,3.9),materials.wall,[0,2.18,0]);
- addMesh(castle,new THREE.BoxGeometry(6.82,0.22,4.12),materials.trim,[0,4.12,0]);
- // Rear keep rises above the curtain wall and carries the tallest star spire.
- addMesh(castle,new THREE.BoxGeometry(3.75,4.5,3.22),materials.wall,[0,2.72,-0.78]);
- addMesh(castle,new THREE.BoxGeometry(3.95,0.22,3.44),materials.gold,[0,5.08,-0.78]);
- [-2.98,2.98].forEach(x=>[-1.52,1.44].forEach(z=>{
-  addMesh(castle,new THREE.BoxGeometry(0.46,3.48,0.5),materials.darkStone,[x,2.18,z]);
-  addMesh(castle,new THREE.BoxGeometry(0.62,0.18,0.66),materials.gold,[x,3.95,z]);
-  addMesh(castle,new THREE.TorusGeometry(0.29,0.045,8,24),materials.trim,[x,3.98,z]);
- }));
- // Fine masonry pilasters and a continuous cornice break up the broad front walls.
- [-2.72,-1.84,1.84,2.72].forEach(x=>{
-  addMesh(castle,new THREE.BoxGeometry(0.16,3.36,0.18),materials.silverMetal,[x,2.15,2.02]);
-  addMesh(castle,new THREE.BoxGeometry(0.34,0.12,0.34),materials.gold,[x,0.48,2.02]);
-  addMesh(castle,new THREE.BoxGeometry(0.3,0.1,0.28),materials.trim,[x,3.84,2.02]);
- });
- addMesh(castle,new THREE.BoxGeometry(6.9,0.11,0.16),materials.gold,[0,4.0,2.06],null,false,false);
- addMesh(castle,new THREE.BoxGeometry(4.0,0.12,0.14),materials.silverMetal,[0,5.18,0.92],null,false,false);
- // Recessed windows with luminous frames and slender mullions.
- const windowMat=new THREE.MeshStandardMaterial({color:0xffe6bc,emissive:0xffc978,emissiveIntensity:1.8,roughness:0.18,metalness:0.18});
- [-2.15,-0.72,0.72,2.15].forEach(x=>{
-  [1.52,2.62].forEach(y=>{
-   makeWindow(castle,x,y,1.99,0.34,y>2?0.82:0.48,windowMat);
-   addMesh(castle,new THREE.BoxGeometry(0.045,y>2?0.78:0.45,0.055),materials.gold,[x,y,2.08],null,false,false);
-   const arch=addMesh(castle,new THREE.TorusGeometry(0.23,0.038,7,26,Math.PI),materials.gold,[x,y+(y>2?0.39:0.23),2.03]);arch.rotation.z=Math.PI;
-  });
- });
- // Hand-finished facade relief: narrow pilasters, stepped cornices and jewel-set bosses
- // break the broad rectangular wall into smaller architectural bays.
- [-3.05,3.05].forEach(x=>{
-   addMesh(castle,new THREE.BoxGeometry(0.12,3.22,0.12),materials.silverMetal,[x,2.12,2.12]);
-   addMesh(castle,new THREE.BoxGeometry(0.28,0.09,0.22),materials.gold,[x,0.62,2.16]);
-   addMesh(castle,new THREE.BoxGeometry(0.25,0.08,0.2),materials.trim,[x,3.67,2.16]);
- });
- for(let bay=0;bay<5;bay++){
-   const x=-2.42+bay*1.21;
-   const boss=addMesh(castle,new THREE.OctahedronGeometry(0.075,1),bay%2?materials.crystal:materials.gold,
-     [x,3.91,2.13],[0.7,1.25,0.7],null,false,false);
-   boss.rotation.z=Math.PI/4;
-   addMesh(castle,new THREE.BoxGeometry(0.56,0.035,0.035),materials.silverMetal,[x,3.79,2.13],null,false,false);
- }
- // A stained-glass astral rose window above the entrance gives the castle a clear signature.
- const roseFrame=addMesh(castle,new THREE.TorusGeometry(0.56,0.075,10,64),materials.gold,[0,3.42,2.13]);
- const roseInner=addMesh(castle,new THREE.TorusGeometry(0.43,0.028,7,56),materials.trim,[0,3.42,2.18]);
- addMesh(castle,new THREE.CircleGeometry(0.42,48),new THREE.MeshPhysicalMaterial({
-  color:0x8275c7,emissive:0x33295e,emissiveIntensity:0.38,metalness:0.26,roughness:0.22,
-  transparent:true,opacity:0.92,side:THREE.DoubleSide
- }),[0,3.42,2.19],null,false,false);
- for(let ray=0;ray<8;ray++){
-  const angle=ray/8*Math.PI*2;
-  const spoke=addMesh(castle,new THREE.BoxGeometry(0.026,0.76,0.055),materials.gold,[0,3.42,2.225],null,false,false);
-  spoke.rotation.z=angle;
-  const gem=addMesh(castle,new THREE.OctahedronGeometry(0.09,1),ray%2?materials.crystal:materials.silverMetal,
-   [Math.cos(angle)*0.3,3.42+Math.sin(angle)*0.3,2.25],[0.7,1.15,0.7],null,false,false);
-  gem.rotation.z=angle;
- }
- addMesh(castle,new THREE.OctahedronGeometry(0.16,1),materials.crystal,[0,3.42,2.27],[0.7,1.3,0.7],null,false,false);
- // Ornate front portico: four columns, capitals and a luminous pointed arch.
- [-2.45,-0.82,0.82,2.45].forEach(x=>{
-  addMesh(castle,new THREE.CylinderGeometry(0.105,0.15,2.55,14),materials.silverMetal,[x,1.62,2.0]);
-  addMesh(castle,new THREE.CylinderGeometry(0.22,0.22,0.13,16),materials.gold,[x,2.91,2.0]);
-  addMesh(castle,new THREE.CylinderGeometry(0.17,0.17,0.1,16),materials.trim,[x,0.4,2.0]);
- });
- addMesh(castle,new THREE.BoxGeometry(1.1,1.72,0.16),materials.darkStone,[0,1.49,2.02]);
- // A pointed double-lancet portal replaces the rounded ring, giving the entrance
- // the same Gothic silhouette language as the castle windows and tower roofs.
- addMesh(castle,new THREE.TubeGeometry(
-   makeLancetArchCurve(0,1.37,2.17,1.62,1.47),56,0.078,10,false),
-   materials.gold,null,null,false,false);
- addMesh(castle,new THREE.TubeGeometry(
-   makeLancetArchCurve(0,1.43,2.215,1.39,1.35),56,0.027,8,false),
-   materials.silverMetal,null,null,false,false);
- const doorKeystone=addMesh(castle,new THREE.OctahedronGeometry(0.105,1),materials.crystal,
-   [0,2.91,2.23],[0.72,1.22,0.72],null,false,false);
- doorKeystone.rotation.z=Math.PI/4;
- const doorGlow=addMesh(castle,new THREE.CircleGeometry(0.48,48),new THREE.MeshBasicMaterial({color:0x8a75c6,transparent:true,opacity:0.32,side:THREE.DoubleSide,depthWrite:false}),[0,1.95,2.08],null,false,false);
- for(let i=0;i<5;i++){
-  const width=2.7+i*0.22;
-  addMesh(castle,new THREE.BoxGeometry(width,0.16,0.42),i%2?materials.trim:materials.darkStone,[0,0.86-i*0.075,2.35+i*0.39]);
-  addMesh(castle,new THREE.BoxGeometry(width+0.08,0.035,0.46),materials.gold,[0,0.95-i*0.075,2.35+i*0.39],null,false,false);
- }
- // Fine twin balustrades finish the grand stair without narrowing its walking line.
- [-1,1].forEach(side=>{
-   const railX=side*1.62;
-   const upperRail=addMesh(castle,new THREE.BoxGeometry(0.09,0.09,2.16),materials.gold,
-     [railX,1.045,3.15],null,false,false);
-   upperRail.rotation.x=0.19;
-   const lowerRail=addMesh(castle,new THREE.BoxGeometry(0.045,0.045,2.08),materials.silverMetal,
-     [railX,0.865,3.15],null,false,false);
-   lowerRail.rotation.x=0.19;
-   for(let postIndex=0;postIndex<4;postIndex++){
-     const z=2.42+postIndex*0.47;
-     const progress=(z-2.35)/1.56;
-     const treadY=0.94-progress*0.30;
-     const railY=1.18-progress*0.30;
-     const postHeight=railY-treadY+0.07;
-     const postY=(railY+treadY)/2;
-     addMesh(castle,new THREE.CylinderGeometry(0.032,0.046,postHeight,10),materials.silverMetal,
-       [railX,postY,z],null,false,false);
-     addMesh(castle,new THREE.CylinderGeometry(0.078,0.082,0.065,12),materials.gold,
-       [railX,treadY+0.032,z],null,false,false);
-     const cap=addMesh(castle,new THREE.OctahedronGeometry(0.065,1),materials.crystal,
-       [railX,railY+0.055,z],[0.72,1.2,0.72],null,false,false);
-     cap.rotation.z=Math.PI/4;
-   }
- });
- // Five towers: the rear spire is taller to give the skyline a clear focal point.
- const towers=[[-3.32,-1.62,4.0,0.9],[3.32,-1.62,4.0,0.9],[-3.34,1.44,3.8,0.84],[3.34,1.44,3.8,0.84],[0,-2.32,7.65,1.02]];
- towers.forEach(t=>addTower(castle,t[0],t[1],0.2,t[2],t[3],materials,true));
- // Orbital rings and a star crystal crown enrich the main tower silhouette.
- const orbitA=addMesh(castle,new THREE.TorusGeometry(1.58,0.052,10,72),materials.gold,[0,7.58,-2.32]);orbitA.rotation.set(0.72,0.28,0.22);
- const orbitB=addMesh(castle,new THREE.TorusGeometry(1.16,0.032,8,64),materials.crystal,[0,8.34,-2.32]);orbitB.rotation.set(1.16,-0.5,0.12);
- const crown=addMesh(castle,new THREE.OctahedronGeometry(0.4,1),materials.crystal,[0,9.75,-2.32],[0.75,1.35,0.75]);crown.rotation.z=Math.PI/4;
- const crest=addMesh(castle,new THREE.TorusGeometry(0.52,0.055,8,48),materials.gold,[0,5.52,0.98]);crest.rotation.x=Math.PI/2;
- const star=addMesh(castle,new THREE.OctahedronGeometry(0.29,1),materials.crystal,[0,5.52,1.05],[0.9,1.35,0.9]);star.rotation.z=Math.PI/4;
- // Paired side balconies frame the rose window but deliberately leave its centre unobstructed.
- [-1,1].forEach(side=>{
-  const balconyX=side*1.95;
-  addMesh(castle,new THREE.BoxGeometry(1.72,0.16,0.42),materials.darkStone,[balconyX,3.18,2.23]);
-  addMesh(castle,new THREE.BoxGeometry(1.82,0.055,0.48),materials.gold,[balconyX,3.28,2.23],null,false,false);
-  [-0.66,-0.22,0.22,0.66].forEach(offset=>{
-   addMesh(castle,new THREE.CylinderGeometry(0.027,0.035,0.43,8),materials.silverMetal,
-    [balconyX+offset,3.5,2.36],null,false,false);
-  });
-  addMesh(castle,new THREE.BoxGeometry(1.72,0.06,0.06),materials.gold,[balconyX,3.73,2.36],null,false,false);
- });
- // A second roof tier gives the rear keep a more recognizable fairytale silhouette.
- const keepRoof=addMesh(castle,new THREE.ConeGeometry(2.42,1.36,4),materials.roof,[0,5.78,-0.78]);
- keepRoof.rotation.y=Math.PI/4;
- addMesh(castle,new THREE.TorusGeometry(1.7,0.045,8,48),materials.gold,[0,6.34,-0.78]).rotation.x=Math.PI/2;
- // Small ceremonial pennants top the four corner turrets.
- [[-3.32,-1.62],[3.32,-1.62],[-3.34,1.44],[3.34,1.44]].forEach(([x,z],i)=>{
-  const pole=new THREE.Group();pole.position.set(x,5.72,z);castle.add(pole);
-  addMesh(pole,new THREE.CylinderGeometry(0.025,0.035,0.82,8),materials.gold,[0,0.4,0]);
-  const pennant=addMesh(pole,new THREE.ConeGeometry(0.19,0.48,3),i%2?materials.trim:materials.crystal,[0.17,0.48,0],[1,1,0.28]);
-  pennant.rotation.z=Math.PI/2;
-  addMesh(pole,new THREE.OctahedronGeometry(0.065,1),materials.gold,[0,0.86,0],[0.75,1.35,0.75],null,false,false);
- });
- // Cathedral gable: a clear, high silhouette with carved ribs and jewel-set lancet glazing.
- const gableShape=new THREE.Shape();
- gableShape.moveTo(-3.38,4.02);
- gableShape.lineTo(-3.28,4.3);
- gableShape.lineTo(0,6.12);
- gableShape.lineTo(3.28,4.3);
- gableShape.lineTo(3.38,4.02);
- gableShape.closePath();
- const gableGeometry=new THREE.ExtrudeGeometry(gableShape,{
-  depth:0.17,steps:1,bevelEnabled:true,bevelSegments:3,bevelSize:0.045,bevelThickness:0.035,curveSegments:18
- });
- addMesh(castle,gableGeometry,materials.wall,[0,0,2.12],null,true,true);
- const gableEdge=new THREE.CatmullRomCurve3([
-  new THREE.Vector3(-3.37,4.08,2.34),new THREE.Vector3(-2.4,4.62,2.34),
-  new THREE.Vector3(-1.25,5.28,2.34),new THREE.Vector3(0,6.12,2.34),
-  new THREE.Vector3(1.25,5.28,2.34),new THREE.Vector3(2.4,4.62,2.34),
-  new THREE.Vector3(3.37,4.08,2.34)
- ]);
- addMesh(castle,new THREE.TubeGeometry(gableEdge,72,0.075,10,false),materials.gold,null,null,false,false);
- const gableInner=new THREE.CatmullRomCurve3([
-  new THREE.Vector3(-2.55,4.28,2.36),new THREE.Vector3(-1.55,4.86,2.36),
-  new THREE.Vector3(0,5.65,2.36),new THREE.Vector3(1.55,4.86,2.36),
-  new THREE.Vector3(2.55,4.28,2.36)
- ]);
- addMesh(castle,new THREE.TubeGeometry(gableInner,56,0.028,8,false),materials.silverMetal,null,null,false,false);
- const gableWindowMat=new THREE.MeshStandardMaterial({color:0xc9c6f2,emissive:0x54458f,emissiveIntensity:0.52,roughness:0.24,metalness:0.18});
- [-1.25,1.25].forEach(x=>{
-  makeWindow(castle,x,4.78,2.31,0.46,0.76,gableWindowMat);
-  addMesh(castle,new THREE.BoxGeometry(0.035,0.68,0.045),materials.gold,[x,4.78,2.42],null,false,false);
-  addMesh(castle,new THREE.OctahedronGeometry(0.065,1),materials.crystal,[x,5.22,2.42],[0.72,1.3,0.72],null,false,false);
- });
- const gableCrest=addMesh(castle,new THREE.OctahedronGeometry(0.25,1),materials.crystal,[0,5.87,2.39],[0.76,1.42,0.76],null,false,false);
- gableCrest.rotation.z=Math.PI/4;
- // Tapered facade buttresses, stone plinths and door leaves add depth at player eye level.
- [-1,1].forEach(side=>{
-  const buttress=addMesh(castle,new THREE.CylinderGeometry(0.18,0.34,3.5,6),materials.darkStone,[side*3.16,2.14,2.24]);
-  buttress.rotation.y=Math.PI/6;
-  addMesh(castle,new THREE.CylinderGeometry(0.39,0.42,0.18,8),materials.gold,[side*3.16,0.43,2.24]);
-  addMesh(castle,new THREE.CylinderGeometry(0.27,0.3,0.14,8),materials.trim,[side*3.16,3.91,2.24]);
-  const shoulder=addMesh(castle,new THREE.OctahedronGeometry(0.2,1),materials.crystal,[side*3.16,4.12,2.24],[0.72,1.55,0.72],null,false,false);
-  shoulder.rotation.z=side*0.12;
- });
- [-0.34,0.34].forEach(x=>{
-  addMesh(castle,new THREE.BoxGeometry(0.61,1.24,0.065),materials.wood,[x,1.53,2.31]);
-  addMesh(castle,new THREE.BoxGeometry(0.48,1.03,0.035),materials.darkStone,[x,1.54,2.36]);
-  addMesh(castle,new THREE.BoxGeometry(0.035,0.92,0.022),materials.gold,[x,1.54,2.39],null,false,false);
-  addMesh(castle,new THREE.SphereGeometry(0.055,12,10),materials.gold,[x+(x<0?0.19:-0.19),1.54,2.42],null,false,false);
- });
- addMesh(castle,new THREE.BoxGeometry(1.54,0.13,0.24),materials.trim,[0,0.77,2.34],null,false,false);
- const light=new THREE.PointLight(0xb9a5ff,18,20,2);light.position.set(0,5.8,1.5);castle.add(light);
- const warm=new THREE.PointLight(0xffd58e,13,14,2);warm.position.set(0,3.2,3.4);castle.add(warm);
- // A low circular garden rail gives the keep a finished base without blocking the path.
- const courtyardRing=addMesh(castle,new THREE.TorusGeometry(4.34,0.045,8,100),materials.silver,[0,0.54,0]);courtyardRing.rotation.x=Math.PI/2;
- return castle;
-}
+ const shrine=new THREE.Group();
+ shrine.position.set(0,0.68,-18.2);
+ shrine.name="StarDreamCastle";
+ scene.add(shrine);
+ // Five-tier moon shrine: charcoal roof tiles, lacquer beams, paper screens and restrained gold.
+ const lacquer=makeMaterial(0x451b2c,0.42,0.22,{clearcoat:0.82,clearcoatRoughness:0.18});
+ const beam=makeMaterial(0x24192d,0.52,0.16,{clearcoat:0.48});
+ const shoji=makeMaterial(0x98879e,0.78,0.02,{transparent:true,opacity:0.58,emissive:0x3e2c59,emissiveIntensity:0.16,side:THREE.DoubleSide});
+ const ivory=makeMaterial(0xe5d6c8,0.62,0.04);
+ const roofEdge=makeMaterial(0x9b7b9f,0.37,0.42,{clearcoat:0.68});
+ addMesh(shrine,new THREE.CylinderGeometry(5.45,5.7,0.42,80),materials.darkStone,[0,0.18,0]);
+ addMesh(shrine,new THREE.CylinderGeometry(5.16,5.32,0.13,80),materials.top,[0,0.44,0]);
+ const plinthRim=addMesh(shrine,new THREE.TorusGeometry(5.16,0.085,10,96),materials.gold,[0,0.5,0]);plinthRim.rotation.x=Math.PI/2;
+ addMesh(shrine,new THREE.CylinderGeometry(4.82,4.95,0.08,80),materials.wood,[0,0.52,0]);
 
+ function shojiPanels(width,height,y,z){
+  const panelW=width*0.27;
+  [-1,1].forEach(side=>{
+   const x=side*width*0.31;
+   addMesh(shrine,new THREE.BoxGeometry(panelW,height*0.66,0.055),shoji,[x,y,z+0.055],null,false,false);
+   for(let v=0;v<4;v++){
+    const vx=x+(v-1.5)*panelW/3;
+    addMesh(shrine,new THREE.BoxGeometry(0.028,height*0.7,0.045),ivory,[vx,y,z+0.095],null,false,false);
+   }
+   for(let h=0;h<4;h++){
+    const vy=y+(h-1.5)*height*0.17;
+    addMesh(shrine,new THREE.BoxGeometry(panelW,height*0.014,0.045),ivory,[x,vy,z+0.096],null,false,false);
+   }
+   addMesh(shrine,new THREE.BoxGeometry(panelW+0.12,0.07,0.12),lacquer,[x,y-height*0.37,z+0.07],null,false,false);
+   addMesh(shrine,new THREE.BoxGeometry(panelW+0.12,0.07,0.12),lacquer,[x,y+height*0.37,z+0.07],null,false,false);
+  });
+ }
+ function roofFace(vertices){
+  const geometry=new THREE.BufferGeometry();
+  const triangles=[vertices[0],vertices[1],vertices[2],vertices[0],vertices[2],vertices[3]].flat();
+  geometry.setAttribute("position",new THREE.Float32BufferAttribute(triangles,3));
+  geometry.computeVertexNormals();
+  const material=materials.roof.clone();material.side=THREE.DoubleSide;material.roughness=0.58;
+  const mesh=new THREE.Mesh(geometry,material);mesh.castShadow=true;mesh.receiveShadow=true;shrine.add(mesh);
+ }
+ function tierRoof(half,inner,baseY,rise,index){
+  const topY=baseY+rise,h=half*0.78;
+  roofFace([[-half,baseY,-half],[half,baseY,-half],[inner,topY,-h],[-inner,topY,-h]]);
+  roofFace([[half,baseY,-half],[half,baseY,half],[h,topY,inner],[h,topY,-inner]]);
+  roofFace([[half,baseY,half],[-half,baseY,half],[-inner,topY,h],[inner,topY,h]]);
+  roofFace([[-half,baseY,half],[-half,baseY,-half],[-h,topY,-inner],[-h,topY,inner]]);
+  addMesh(shrine,new THREE.BoxGeometry(half*2+0.12,0.16,half*2+0.12),beam,[0,baseY-0.035,0],null,true,true);
+  const edgePoints=[
+   new THREE.Vector3(-half,baseY+0.06,-half),new THREE.Vector3(0,baseY-0.08,-half*1.035),
+   new THREE.Vector3(half,baseY+0.06,-half),new THREE.Vector3(half*1.035,baseY+0.18,0),
+   new THREE.Vector3(half,baseY+0.06,half),new THREE.Vector3(0,baseY-0.08,half*1.035),
+   new THREE.Vector3(-half,baseY+0.06,half),new THREE.Vector3(-half*1.035,baseY+0.18,0)
+  ];
+  const curve=new THREE.CatmullRomCurve3(edgePoints,true,"centripetal");
+  addMesh(shrine,new THREE.TubeGeometry(curve,112,0.07,8,true),index%2?roofEdge:materials.gold,null,null,false,false);
+  const ridge=addMesh(shrine,new THREE.TorusGeometry(inner*0.88,0.026,7,80),materials.gold,[0,topY,0],null,false,false);ridge.rotation.x=Math.PI/2;
+  for(let i=0;i<9;i++){
+   const x=-half+(i/8)*half*2;
+   addMesh(shrine,new THREE.SphereGeometry(0.065,10,8),index%2?roofEdge:materials.gold,
+    [x,baseY+0.02,half*0.98],[1,0.75,0.62],null,false,false);
+  }
+ }
+ const tiers=[
+  {width:7.25,depth:5.45,height:2.35,y:1.82,half:4.45,inner:2.65,rise:1.2},
+  {width:5.6,depth:4.35,height:1.95,y:4.3,half:3.55,inner:2.1,rise:0.98},
+  {width:4.25,depth:3.3,height:1.68,y:6.42,half:2.8,inner:1.64,rise:0.82},
+  {width:3.2,depth:2.55,height:1.42,y:8.26,half:2.18,inner:1.28,rise:0.68},
+  {width:2.25,depth:1.9,height:1.2,y:9.82,half:1.62,inner:0.92,rise:0.56}
+ ];
+ tiers.forEach((t,index)=>{
+  const base=t.y-t.height*0.5,front=t.depth/2+0.035;
+  addMesh(shrine,new THREE.BoxGeometry(t.width,t.height,t.depth),materials.wall,[0,t.y,0]);
+  addMesh(shrine,new THREE.BoxGeometry(t.width+0.24,0.14,t.depth+0.24),lacquer,[0,base+0.08,0]);
+  addMesh(shrine,new THREE.BoxGeometry(t.width+0.34,0.16,t.depth+0.34),beam,[0,t.y+t.height*0.47,0]);
+  for(let col=0;col<4;col++){
+   const x=(col-1.5)*(t.width/4.3);
+   addMesh(shrine,new THREE.BoxGeometry(0.12,t.height*0.94,0.13),lacquer,[x,t.y,front+0.03]);
+   addMesh(shrine,new THREE.BoxGeometry(0.18,0.13,0.18),materials.gold,[x,base+0.12,front+0.03],null,false,false);
+  }
+  shojiPanels(t.width,t.height*0.8,t.y,front+0.045);
+  tierRoof(t.half,t.inner,t.y+t.height*0.54,t.rise,index);
+  if(index===0)[-1,1].forEach(side=>{
+   const glow=new THREE.PointLight(0xffd9a4,0.85,3.4,2);
+   glow.position.set(side*t.width*0.22,t.y,t.depth/2+0.55);shrine.add(glow);
+  });
+ });
+ // Main hall doors and a broad ceremonial stair remain aligned with the south-side opening.
+ addMesh(shrine,new THREE.BoxGeometry(1.62,1.7,0.11),lacquer,[0,1.16,2.78]);
+ addMesh(shrine,new THREE.BoxGeometry(1.36,1.48,0.055),materials.darkStone,[0,1.15,2.855]);
+ [-0.58,0.58].forEach(x=>{
+  addMesh(shrine,new THREE.BoxGeometry(0.035,1.44,0.035),materials.gold,[x,1.15,2.895],null,false,false);
+  const handle=addMesh(shrine,new THREE.TorusGeometry(0.065,0.016,6,20),materials.gold,[x*0.42,1.15,2.92]);handle.rotation.y=Math.PI/2;
+ });
+ for(let step=0;step<5;step++){
+  const width=2.45+step*0.48,z=2.95+step*0.47;
+  addMesh(shrine,new THREE.BoxGeometry(width,0.12,0.5),step%2?materials.top:materials.darkStone,[0,0.58-step*0.045,z],null,false,true);
+  addMesh(shrine,new THREE.BoxGeometry(width-0.1,0.022,0.04),materials.gold,[0,0.65-step*0.045,z+0.19],null,false,false);
+ }
+ // Lanterns and komainu statues give the entrance a recognisable Japanese shrine silhouette.
+ [-1,1].forEach(side=>{
+  addMesh(shrine,new THREE.CylinderGeometry(0.16,0.22,2.15,18),lacquer,[side*4.05,1.55,2.05]);
+  const lamp=new THREE.Group();lamp.position.set(side*3.65,1.45,2.48);shrine.add(lamp);
+  addMesh(lamp,new THREE.BoxGeometry(0.5,0.64,0.5),ivory,[0,0.24,0],null,false,false);
+  [-1,1].forEach(s=>{
+   addMesh(lamp,new THREE.BoxGeometry(0.035,0.64,0.035),lacquer,[s*0.23,0.24,0.24]);
+   addMesh(lamp,new THREE.BoxGeometry(0.49,0.035,0.035),lacquer,[0,s*0.29,0.24]);
+  });
+  addMesh(lamp,new THREE.ConeGeometry(0.43,0.24,4),materials.roof,[0,0.74,0]);
+  const glow=new THREE.PointLight(0xffc979,1.2,4.5,2);glow.position.set(0,0.22,0);lamp.add(glow);
+  const guardian=new THREE.Group();guardian.position.set(side*4.18,0.72,3.72);shrine.add(guardian);
+  const stone=makeMaterial(0x777187,0.7,0.18);
+  addMesh(guardian,new THREE.BoxGeometry(0.86,0.25,0.84),stone,[0,0.12,0]);
+  addMesh(guardian,new THREE.SphereGeometry(0.3,20,16),stone,[0,0.56,0],[1.0,0.92,1.1]);
+  addMesh(guardian,new THREE.SphereGeometry(0.24,18,14),stone,[0,0.9,0.1],[1.05,1.05,0.92]);
+  [-1,1].forEach(ear=>{
+   const point=addMesh(guardian,new THREE.ConeGeometry(0.11,0.3,8),stone,[ear*0.16,1.12,0.06]);point.rotation.z=ear*-0.18;
+   addMesh(guardian,new THREE.SphereGeometry(0.035,10,8),materials.gold,[ear*0.09,0.93,0.3],null,false,false);
+  });
+ });
+ const crownPole=addMesh(shrine,new THREE.CylinderGeometry(0.035,0.06,1.18,12),materials.gold,[0,12.65,0]);
+ const crownRing=addMesh(shrine,new THREE.TorusGeometry(0.38,0.035,8,48),materials.gold,[0,13.25,0]);crownRing.rotation.x=Math.PI/2;
+ const crown=addMesh(shrine,new THREE.OctahedronGeometry(0.34,1),materials.crystal,[0,13.45,0],[0.72,1.55,0.72]);crown.rotation.z=Math.PI/4;
+ const plaque=makeLabelSprite({title:"月見神域",subtitle:"MOONLIT SHRINE REALM"});
+ if(plaque){plaque.position.set(0,5.1,3.62);plaque.scale.set(3.9,1.0,1);shrine.add(plaque)}
+ const aura=new THREE.PointLight(0x9b8ad8,4.2,18,2);aura.position.set(0,10,-1.4);shrine.add(aura);
+ return shrine;
+}
 
 function buildObservatory(scene, x, y, z, materials) {
   const group = new THREE.Group();
@@ -1541,71 +1488,52 @@ function buildObservatory(scene, x, y, z, materials) {
 }
 
 function buildEntranceGate(scene,materials){
-  const gate=new THREE.Group();gate.position.set(0,0.78,45.0);scene.add(gate);
-  [-3.15,3.15].forEach((x,index)=>{
-    addMesh(gate,new THREE.CylinderGeometry(0.33,0.43,4.0,20),materials.darkStone,[x,1.96,0]);
-    addMesh(gate,new THREE.CylinderGeometry(0.53,0.56,0.22,20),materials.gold,[x,0.18,0]);
-    addMesh(gate,new THREE.CylinderGeometry(0.42,0.42,0.13,20),materials.trim,[x,0.34,0]);
-    addMesh(gate,new THREE.CylinderGeometry(0.47,0.47,0.16,20),materials.gold,[x,3.86,0]);
-    addMesh(gate,new THREE.TorusGeometry(0.35,0.045,8,32),materials.trim,[x,3.78,0]);
-    addMesh(gate,new THREE.OctahedronGeometry(0.23,1),materials.crystal,[x,4.18,0],[0.74,1.28,0.74],false,false);
-    for(let k=0;k<3;k++){
-      const stripe=addMesh(gate,new THREE.BoxGeometry(0.055,2.65,0.06),materials.gold,[x+(k-1)*0.13,2.0,0.39],null,false,false);
-    }
-  });
-  // Two nested illuminated arches replace the heavy rectangular lintel.
-  // Repeat the castle's pointed lancet profile at the park threshold so the
-  // entrance gate and keep share one architectural silhouette.
-  const outer=addMesh(gate,new THREE.TubeGeometry(
-    makeLancetArchCurve(0,3.72,0,6.24,3.05),88,0.2,12,false),
-    materials.trim,null,null,false,false);
-  const inner=addMesh(gate,new THREE.TubeGeometry(
-    makeLancetArchCurve(0,3.72,-0.04,5.72,2.78),80,0.075,10,false),
-    materials.gold,null,null,false,false);
-  const innerGlow=addMesh(gate,new THREE.TubeGeometry(
-    makeLancetArchCurve(0,3.72,-0.08,5.28,2.55),72,0.028,8,false),
-    materials.crystal,null,null,false,false);
-  const keystone=addMesh(gate,new THREE.OctahedronGeometry(0.48,1),materials.crystal,[0,6.9,0.05],[0.8,1.45,0.8],false,false);
-  keystone.rotation.z=Math.PI/4;
-  addMesh(gate,new THREE.TorusGeometry(0.7,0.045,8,48),materials.gold,[0,6.18,0.05]);
-  const title=makeLabelSprite({title:"星夢夜遊園",subtitle:"STAR DREAMLAND · NIGHT PARK"});
-  if(title){title.position.set(0,5.48,0.28);title.scale.set(5.45,1.42,1);gate.add(title)}
-  [-2.25,2.25].forEach(x=>{
-    const light=new THREE.PointLight(PALETTE.gold,7,5,2);light.position.set(x,3.2,0.55);gate.add(light);
-  });
-  const crownLight=new THREE.PointLight(PALETTE.violet,12,8,2);crownLight.position.set(0,5.8,-0.1);gate.add(crownLight);
-  // Sculpted side chapels and broad entry treads give the threshold a ceremonial scale.
-  [-1,1].forEach(side=>{
-    const wing=new THREE.Group();wing.position.set(side*4.18,0.12,-0.08);gate.add(wing);
-    addMesh(wing,new THREE.BoxGeometry(2.15,1.22,0.56),materials.wall,[0,0.72,0]);
-    addMesh(wing,new THREE.BoxGeometry(2.28,0.13,0.68),materials.gold,[0,1.37,0]);
-    addMesh(wing,new THREE.BoxGeometry(2.1,0.08,0.62),materials.trim,[0,0.14,0]);
-    for(let bay=0;bay<3;bay++){
-      const bx=(bay-1)*0.62;
-      makeWindow(wing,bx,0.79,0.3,0.27,0.62,materials.lampGlow);
-      addMesh(wing,new THREE.BoxGeometry(0.035,0.68,0.08),materials.gold,[bx,0.77,0.36],null,false,false);
-    }
-    addTower(wing,0,0,1.42,2.25,0.34,materials,true);
-    addMesh(wing,new THREE.BoxGeometry(2.34,0.11,0.72),materials.darkStone,[0,0.12,0],null,false,false);
-  });
-  // Low approach treads extend toward the outer arrival side; the main walking line remains open.
-  for(let step=0;step<4;step++){
-    const width=7.2+step*0.72,depth=0.48;
-    addMesh(gate,new THREE.BoxGeometry(width,0.105,depth),step%2?materials.top:materials.darkStone,
-      [0,0.08-step*0.035,0.48+step*0.49],null,false,true);
-    addMesh(gate,new THREE.BoxGeometry(width-0.16,0.018,0.045),materials.gold,
-      [0,0.14-step*0.035,0.68+step*0.49],null,false,false);
-  }
-  addMesh(gate,new THREE.CylinderGeometry(0.94,0.98,0.055,64),materials.darkStone,[0,0.2,2.78],null,false,true);
-  const sealRing=addMesh(gate,new THREE.TorusGeometry(0.82,0.035,8,72),materials.gold,[0,0.24,2.78],null,false,false);
-  sealRing.rotation.x=Math.PI/2;
-  for(let ray=0;ray<8;ray++){
-    const a=ray/8*Math.PI*2;
-    const sealGem=addMesh(gate,new THREE.OctahedronGeometry(0.12,0),ray%2?materials.crystal:materials.silverMetal,
-      [Math.cos(a)*0.62,0.25,2.78+Math.sin(a)*0.62],[0.68,0.25,1.45],null,false,false);
-    sealGem.rotation.y=a;
-  }
-  return gate;
+ const gate=new THREE.Group();gate.name="MoonlitToriiEntrance";gate.position.set(0,0.78,45);scene.add(gate);
+ const vermilion=makeMaterial(0x711f36,0.42,0.22,{clearcoat:0.82,clearcoatRoughness:0.18});
+ const blackLacquer=makeMaterial(0x211729,0.4,0.28,{clearcoat:0.86});
+ const ivory=makeMaterial(0xe9dfd0,0.68,0.02);
+ [-1,1].forEach(side=>{
+  const x=side*3.18;
+  addMesh(gate,new THREE.CylinderGeometry(0.28,0.42,4.15,24),vermilion,[x,2.08,0]);
+  addMesh(gate,new THREE.CylinderGeometry(0.48,0.53,0.22,24),materials.darkStone,[x,0.18,0]);
+  addMesh(gate,new THREE.CylinderGeometry(0.43,0.43,0.12,24),materials.gold,[x,0.34,0]);
+  addMesh(gate,new THREE.CylinderGeometry(0.43,0.46,0.15,24),blackLacquer,[x,4.03,0]);
+  addMesh(gate,new THREE.SphereGeometry(0.2,16,12),materials.gold,[x,4.17,0],[1,0.45,1],null,false,false);
+ });
+ addMesh(gate,new THREE.BoxGeometry(8,0.46,0.74),blackLacquer,[0,4.18,0]);
+ addMesh(gate,new THREE.BoxGeometry(7.48,0.12,0.82),vermilion,[0,3.87,0]);
+ const kasagi=new THREE.CatmullRomCurve3([new THREE.Vector3(-4.15,4.16,0),new THREE.Vector3(-3.45,4.28,0),new THREE.Vector3(-2.2,4.34,0),new THREE.Vector3(0,4.31,0),new THREE.Vector3(2.2,4.34,0),new THREE.Vector3(3.45,4.28,0),new THREE.Vector3(4.15,4.16,0)]);
+ addMesh(gate,new THREE.TubeGeometry(kasagi,72,0.17,10,false),materials.gold,null,null,false,false);
+ addMesh(gate,new THREE.BoxGeometry(6.9,0.25,0.42),vermilion,[0,3.55,0]);
+ addMesh(gate,new THREE.BoxGeometry(6.7,0.08,0.48),materials.gold,[0,3.42,0]);
+ const ropeCurve=new THREE.CatmullRomCurve3([new THREE.Vector3(-3,3.62,0.5),new THREE.Vector3(-2.1,3.34,0.52),new THREE.Vector3(0,3.22,0.53),new THREE.Vector3(2.1,3.34,0.52),new THREE.Vector3(3,3.62,0.5)]);
+ addMesh(gate,new THREE.TubeGeometry(ropeCurve,64,0.065,8,false),materials.gold,null,null,false,false);
+ for(let i=0;i<7;i++){
+  const x=-2.45+i*0.82,y=3.36+Math.abs(x)*0.08,shape=new THREE.Shape();
+  shape.moveTo(-0.14,0.22);shape.lineTo(0.14,0.22);shape.lineTo(0.14,-0.02);shape.lineTo(0.045,-0.11);shape.lineTo(0.14,-0.2);shape.lineTo(0.14,-0.46);shape.lineTo(-0.14,-0.46);shape.lineTo(-0.14,-0.2);shape.lineTo(-0.045,-0.11);shape.lineTo(-0.14,-0.02);shape.closePath();
+  addMesh(gate,new THREE.ShapeGeometry(shape),ivory,[x,y,0.57],null,false,false);
+ }
+ addMesh(gate,new THREE.BoxGeometry(1.62,0.72,0.11),blackLacquer,[0,4.62,0.48]);
+ addMesh(gate,new THREE.BoxGeometry(1.72,0.08,0.16),materials.gold,[0,5.02,0.48],null,false,false);
+ const title=makeLabelSprite({title:"星夢夜遊園",subtitle:"MOONLIT SPIRIT GARDEN"});
+ if(title){title.position.set(0,5.55,0.42);title.scale.set(5.2,1.28,1);gate.add(title)}
+ [-1,1].forEach(side=>{
+  const lantern=new THREE.Group();lantern.position.set(side*4.2,2.25,0.58);gate.add(lantern);
+  addMesh(lantern,new THREE.BoxGeometry(0.5,0.58,0.5),ivory,[0,0.35,0],null,false,false);
+  [-1,1].forEach(s=>{addMesh(lantern,new THREE.BoxGeometry(0.04,0.72,0.04),vermilion,[s*0.23,0.35,0]);});
+  addMesh(lantern,new THREE.ConeGeometry(0.45,0.2,4),blackLacquer,[0,0.78,0]);
+  addMesh(lantern,new THREE.SphereGeometry(0.06,10,8),materials.gold,[0,0.91,0],null,false,false);
+  const glow=new THREE.PointLight(0xffcc91,1.25,5,2);glow.position.set(0,0.34,0);lantern.add(glow);
+ });
+ for(let step=0;step<4;step++){
+  const width=7.2+step*0.75;
+  addMesh(gate,new THREE.BoxGeometry(width,0.11,0.48),step%2?materials.top:materials.darkStone,[0,0.08-step*0.035,0.46+step*0.49],null,false,true);
+  addMesh(gate,new THREE.BoxGeometry(width-0.16,0.018,0.045),materials.gold,[0,0.14-step*0.035,0.64+step*0.49],null,false,false);
+ }
+ addMesh(gate,new THREE.CylinderGeometry(0.88,0.9,0.055,64),materials.darkStone,[0,0.2,2.78],null,false,true);
+ const sealRing=addMesh(gate,new THREE.TorusGeometry(0.78,0.025,7,72),materials.gold,[0,0.24,2.78],null,false,false);sealRing.rotation.x=Math.PI/2;
+ for(let ray=0;ray<8;ray++){const a=ray/8*Math.PI*2;addMesh(gate,new THREE.OctahedronGeometry(0.095,0),ray%2?materials.crystal:materials.gold,[Math.cos(a)*0.59,0.25,2.78+Math.sin(a)*0.59],[0.72,0.28,1.3],null,false,false);}
+ return gate;
 }
 
 function buildTicketBooth(scene,materials,x,z){
@@ -2316,15 +2244,15 @@ function buildEnvironment(scene) {
   const materials = {
     rock: makeMaterial(0x211e39, 0.92, 0.12),
     rockLight: makeMaterial(0x39345d, 0.84, 0.18),
-    wall: makeMaterial(0x625a7d, 0.66, 0.12, {clearcoat:0.36,clearcoatRoughness:0.3}),
-    roof: makeMaterial(0x302b4e, 0.4, 0.38, {clearcoat:0.62,clearcoatRoughness:0.2}),
-    trim: makeMaterial(0xc4b9df, 0.31, 0.48, {clearcoat:0.82}),
-    gold: makeMaterial(0xf0d49a, 0.3, 0.5, {clearcoat:0.9,clearcoatRoughness:0.17}),
-    silver: makeMaterial(0xd8e1f1, 0.32, 0.42, {clearcoat:0.82}),
-    silverMetal: new THREE.MeshPhysicalMaterial({color:0xcbd4e6,roughness:0.34,metalness:0.42,clearcoat:0.68}),
-    darkStone: makeMaterial(0x1c1b35, 0.84, 0.18),
-    top: makeMaterial(0x34324f, 0.84, 0.12),
-    wood: makeMaterial(0x352940, 0.88, 0.05),
+    wall: makeMaterial(0x3b344f, 0.72, 0.08, {clearcoat:0.24,clearcoatRoughness:0.4}),
+    roof: makeMaterial(0x171b36, 0.62, 0.24, {clearcoat:0.52,clearcoatRoughness:0.28}),
+    trim: makeMaterial(0xb8a5c9, 0.42, 0.3, {clearcoat:0.58}),
+    gold: makeMaterial(0xd9bd88, 0.38, 0.38, {clearcoat:0.74,clearcoatRoughness:0.22}),
+    silver: makeMaterial(0xc5c8dc, 0.42, 0.28, {clearcoat:0.62}),
+    silverMetal: new THREE.MeshPhysicalMaterial({color:0xb9c4d8,roughness:0.4,metalness:0.32,clearcoat:0.58}),
+    darkStone: makeMaterial(0x17192e, 0.9, 0.08),
+    top: makeMaterial(0x292740, 0.86, 0.09),
+    wood: makeMaterial(0x30202e, 0.88, 0.04),
     foliageA: makeMaterial(0x405775, 0.95, 0.02), foliageB: makeMaterial(0x56658a, 0.95, 0.02),
     foliageC: makeMaterial(0x756b98, 0.94, 0.02),
     crystal: new THREE.MeshPhysicalMaterial({color:0xe0d5ff,emissive:0x8064d7,emissiveIntensity:0.48,roughness:0.1,metalness:0.38,clearcoat:1,clearcoatRoughness:0.045,ior:1.42,thickness:0.72}),
@@ -2338,7 +2266,14 @@ function buildEnvironment(scene) {
   applyPattern(materials.road,"paving","#343451","rgba(13,13,34,0.5)","#bda7e6",1.4,2.8);
   applyPattern(materials.paving,"paving","#4a456b","rgba(22,18,48,0.34)","#ddc89b",2.8,2.8);
   applyPattern(materials.top,"stone","#373451","rgba(12,11,33,0.4)","#9c8cc6",2.5,2.5);
-  applyPattern(materials.wood,"wood","#352940","rgba(16,10,24,0.44)","#c6a77d",1.8,5.2);
+  applyPattern(materials.wood,"wood","#30202e","rgba(16,10,24,0.5)","#c8a17e",1.8,5.2);
+  // Hand-painted pigment layers sit over independent PBR albedo, normal and roughness maps.
+  applyOnmyojiPaintedFinish(materials.wall,"#23233d","#c8add1",0.022);
+  applyOnmyojiPaintedFinish(materials.roof,"#11162f","#9d91bb",0.02);
+  applyOnmyojiPaintedFinish(materials.wood,"#211823","#c08f81",0.012);
+  applyOnmyojiPaintedFinish(materials.paving,"#25243e","#a998c5",0.014);
+  applyOnmyojiPaintedFinish(materials.road,"#1c2039","#8b88b5",0.012);
+  applyOnmyojiPaintedFinish(materials.top,"#211f3a","#b0a0c5",0.014);
   // Metals need a balanced dielectric response in this lightweight scene (no HDR reflection probe).
   [materials.trim,materials.gold,materials.silver,materials.silverMetal].forEach((material,index)=>{
     material.metalness=[0.34,0.46,0.38,0.44][index];
@@ -2361,6 +2296,34 @@ function buildEnvironment(scene) {
   const island = new THREE.Group();
   island.name = "OpenWorldParkIsland";
   scene.add(island);
+  // Moon and painted spirit mist sit behind the skyline, preserving the deep indigo night.
+  const moon=new THREE.Group();moon.name="MoonlitShrineMoon";moon.position.set(0,27,-82);scene.add(moon);
+  const moonDisc=new THREE.Mesh(new THREE.SphereGeometry(7.2,48,32),new THREE.MeshBasicMaterial({color:0xc7c2dc,transparent:true,opacity:0.72}));
+  moonDisc.scale.set(1,1,0.08);moon.add(moonDisc);
+  const haloCanvas=document.createElement("canvas");haloCanvas.width=haloCanvas.height=256;
+  const haloContext=haloCanvas.getContext("2d");
+  if(haloContext){
+    const gradient=haloContext.createRadialGradient(128,128,12,128,128,126);
+    gradient.addColorStop(0,"rgba(189,175,225,0.34)");gradient.addColorStop(0.4,"rgba(118,105,169,0.16)");gradient.addColorStop(1,"rgba(62,63,112,0)");
+    haloContext.fillStyle=gradient;haloContext.fillRect(0,0,256,256);
+    const texture=new THREE.CanvasTexture(haloCanvas);texture.colorSpace=THREE.SRGBColorSpace;
+    const sprite=new THREE.Sprite(new THREE.SpriteMaterial({map:texture,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending}));
+    sprite.scale.set(23,23,1);sprite.position.z=-0.72;moon.add(sprite);
+  }
+  for(let layer=0;layer<4;layer++){
+    const points=[];
+    for(let step=0;step<8;step++){
+      const x=-46+step*13.2;
+      const y=10+layer*1.35+Math.sin(step*0.8+layer*0.55)*2.1;
+      const z=-62-layer*3.8+Math.cos(step*0.68+layer)*1.6;
+      points.push(new THREE.Vector3(x,y,z));
+    }
+    const mist=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points),96,0.34+layer*0.08,7,false),
+      new THREE.MeshBasicMaterial({color:layer%2?0x8d7fae:0x7586b8,transparent:true,opacity:0.07,depthWrite:false,blending:THREE.AdditiveBlending}));
+    mist.renderOrder=1;scene.add(mist);
+  }
+
+
   const colliders = [];
   const walkSegments = [];
   const terrainZones = [];
@@ -2674,25 +2637,37 @@ function buildEnvironment(scene) {
 
   function addOrnamentalArch(x,z,width,title,subtitle){
     const arch=new THREE.Group();arch.position.set(x,0.78,z);island.add(arch);
-    const radius=width/2-0.38;
+    const vermilion=makeMaterial(0x68283b,0.44,0.18,{clearcoat:0.72});
+    const lacquer=makeMaterial(0x21182b,0.38,0.25,{clearcoat:0.82});
+    const half=width/2-0.3;
     [-1,1].forEach(side=>{
-      const px=side*radius;
-      addMesh(arch,new THREE.CylinderGeometry(0.28,0.36,3.1,16),materials.darkStone,[px,1.55,0]);
-      addMesh(arch,new THREE.CylinderGeometry(0.39,0.39,0.18,16),materials.gold,[px,2.95,0]);
-      addMesh(arch,new THREE.CylinderGeometry(0.32,0.32,0.14,16),materials.trim,[px,3.12,0]);
-      addMesh(arch,new THREE.OctahedronGeometry(0.24,1),materials.crystal,[px,3.34,0],[0.75,1.35,0.75],false,false);
-      addCollider(x+px,z,0.46,title+"門柱");
+      const px=side*half;
+      addMesh(arch,new THREE.CylinderGeometry(0.18,0.24,2.85,16),vermilion,[px,1.42,0]);
+      addMesh(arch,new THREE.CylinderGeometry(0.29,0.3,0.13,16),materials.gold,[px,2.87,0]);
+      addCollider(x+px,z,0.4,title+"門柱");
     });
-    // Pointed double-lancet arches repeat the castle and park entrance language.
-    const crown=addMesh(arch,new THREE.TubeGeometry(
-      makeLancetArchCurve(0,3.06,0,width-0.76,1.55),72,0.13,10,false),materials.gold,null,null,false,false);
-    const inner=addMesh(arch,new THREE.TubeGeometry(
-      makeLancetArchCurve(0,3.09,-0.065,width-1.18,1.34),64,0.038,8,false),materials.crystal,null,null,false,false);
-    const crest=addMesh(arch,new THREE.OctahedronGeometry(0.25,1),materials.crystal,[0,4.69,0],[0.8,1.2,0.8],false,false);
-    crest.rotation.y=Math.PI/4;
-    addMesh(arch,new THREE.TorusGeometry(0.44,0.022,6,40),materials.silverMetal,[0,4.69,0.06],null,false,false);
+    addMesh(arch,new THREE.BoxGeometry(width,0.34,0.58),lacquer,[0,3.02,0]);
+    addMesh(arch,new THREE.BoxGeometry(width*0.91,0.1,0.66),vermilion,[0,2.76,0]);
+    const curve=new THREE.CatmullRomCurve3([
+      new THREE.Vector3(-half-0.35,3.05,0),new THREE.Vector3(-half*0.62,3.19,0),
+      new THREE.Vector3(0,3.12,0),new THREE.Vector3(half*0.62,3.19,0),
+      new THREE.Vector3(half+0.35,3.05,0)
+    ]);
+    addMesh(arch,new THREE.TubeGeometry(curve,56,0.09,8,false),materials.gold,null,null,false,false);
+    const rope=new THREE.CatmullRomCurve3([
+      new THREE.Vector3(-half*0.72,2.82,0.38),new THREE.Vector3(0,2.62,0.4),
+      new THREE.Vector3(half*0.72,2.82,0.38)
+    ]);
+    addMesh(arch,new THREE.TubeGeometry(rope,48,0.035,6,false),materials.gold,null,null,false,false);
+    for(let paper=0;paper<5;paper++){
+      const shape=new THREE.Shape();shape.moveTo(-0.07,0.12);shape.lineTo(0.07,0.12);
+      shape.lineTo(0.07,-0.04);shape.lineTo(0.025,-0.1);shape.lineTo(0.07,-0.18);
+      shape.lineTo(0.07,-0.34);shape.lineTo(-0.07,-0.34);shape.lineTo(-0.07,-0.18);
+      shape.lineTo(-0.025,-0.1);shape.lineTo(-0.07,-0.04);shape.closePath();
+      addMesh(arch,new THREE.ShapeGeometry(shape),materials.silver,[(-2+paper)*half*0.28,2.74,0.42],null,false,false);
+    }
     const sign=makeLabelSprite({title,subtitle});
-    if(sign){sign.position.set(0,4.17,0.22);sign.scale.set(width*0.72,0.92,1);arch.add(sign)}
+    if(sign){sign.position.set(0,3.95,0.24);sign.scale.set(width*0.68,0.86,1);arch.add(sign)}
     return arch;
   }
 
@@ -2704,7 +2679,7 @@ function buildEnvironment(scene) {
   addDistrictPlaza(0,-34,5.7);
 
   // Ornate gateways frame the themed districts and lead the eye along the main paths.
-  addOrnamentalArch(0,18.2,8.6,"星夢中庭","STARDREAM PROMENADE");
+  addOrnamentalArch(0,18.2,8.6,"月櫻參道","MOONLIT SAKURA WALK");
   addOrnamentalArch(-17.2,5.7,7.3,"星光嘉年華","STARLIGHT CARNIVAL");
   addOrnamentalArch(17.2,6.5,7.3,"銀河冒險區","GALAXY ADVENTURE");
 
@@ -2723,19 +2698,23 @@ function buildEnvironment(scene) {
   // Moonlit path lanterns: a restrained, repeatable fixture that gives the
   // pedestrian routes a deliberate rhythm without filling the paths with props.
   function addPathLantern(x,z,scale=1,tint=PALETTE.gold){
-    const lamp=new THREE.Group();lamp.position.set(x,0.78,z);lamp.scale.setScalar(scale);island.add(lamp);
-    addMesh(lamp,new THREE.CylinderGeometry(0.25,0.34,0.16,16),materials.darkStone,[0,0.08,0]);
-    const footRing=addMesh(lamp,new THREE.TorusGeometry(0.25,0.035,7,32),materials.gold,[0,0.17,0]);footRing.rotation.x=Math.PI/2;
-    addMesh(lamp,new THREE.CylinderGeometry(0.075,0.12,1.18,12),materials.silverMetal,[0,0.78,0]);
-    addMesh(lamp,new THREE.CylinderGeometry(0.14,0.18,0.12,12),materials.gold,[0,1.38,0]);
-    const cage=new THREE.Group();cage.position.set(0,1.68,0);lamp.add(cage);
-    const glass=new THREE.MeshPhysicalMaterial({color:tint,emissive:tint,emissiveIntensity:0.52,roughness:0.16,metalness:0.16,transparent:true,opacity:0.82,clearcoat:1});
-    addMesh(cage,new THREE.OctahedronGeometry(0.31,1),glass,[0,0,0],[0.78,1.12,0.78],false,false);
-    const halo=addMesh(cage,new THREE.TorusGeometry(0.39,0.025,6,40),materials.gold,[0,0,0]);halo.rotation.x=Math.PI/2;
-    addMesh(cage,new THREE.OctahedronGeometry(0.11,1),materials.lampGlow,[0,0.48,0],[0.7,1.35,0.7],false,false);
-    addMesh(lamp,new THREE.ConeGeometry(0.22,0.34,8),materials.trim,[0,2.13,0],null,false,false);
-    const finial=addMesh(lamp,new THREE.OctahedronGeometry(0.105,1),materials.crystal,[0,2.38,0],[0.72,1.35,0.72],false,false);
-    finial.rotation.y=Math.PI/4;
+    const lamp=new THREE.Group();lamp.name="JapanesePaperLantern";
+    lamp.position.set(x,0.78,z);lamp.scale.setScalar(scale);island.add(lamp);
+    const wood=makeMaterial(0x2a1b2c,0.5,0.2,{clearcoat:0.62});
+    addMesh(lamp,new THREE.CylinderGeometry(0.29,0.42,0.16,12),materials.darkStone,[0,0.08,0]);
+    const foot=addMesh(lamp,new THREE.TorusGeometry(0.29,0.03,7,32),materials.gold,[0,0.17,0]);foot.rotation.x=Math.PI/2;
+    addMesh(lamp,new THREE.CylinderGeometry(0.09,0.12,0.76,12),wood,[0,0.6,0]);
+    addMesh(lamp,new THREE.BoxGeometry(0.72,0.68,0.72),wood,[0,1.28,0]);
+    const paper=new THREE.MeshPhysicalMaterial({color:0xe3c9c2,emissive:tint,emissiveIntensity:0.3,roughness:0.84,transparent:true,opacity:0.9,side:THREE.DoubleSide});
+    addMesh(lamp,new THREE.BoxGeometry(0.53,0.48,0.53),paper,[0,1.28,0],null,false,false);
+    for(let side=0;side<4;side++){
+      const angle=side*Math.PI/2;
+      const rib=addMesh(lamp,new THREE.BoxGeometry(0.035,0.62,0.035),materials.gold,[Math.sin(angle)*0.29,1.28,Math.cos(angle)*0.29]);
+      rib.rotation.y=angle;
+    }
+    addMesh(lamp,new THREE.CylinderGeometry(0.42,0.35,0.13,8),wood,[0,1.68,0]);
+    addMesh(lamp,new THREE.ConeGeometry(0.48,0.24,8),materials.roof,[0,1.82,0]);
+    addMesh(lamp,new THREE.SphereGeometry(0.06,10,8),materials.gold,[0,1.97,0],null,false,false);
   }
   [
     [-3.35,35,0.88], [3.35,35,0.88],
@@ -2794,7 +2773,7 @@ function buildEnvironment(scene) {
   // The new keep fills a broad rectangular footprint, with a walkable gap through its front gate.
   colliders.push({
     x:0,z:-18.2,halfWidth:10.2,halfDepth:7.7,
-    entryGapHalfWidth:2.6,entryGapDepth:1.8,label:"星夢城堡"
+    entryGapHalfWidth:2.6,entryGapDepth:3.7,label:"星夢城堡"
   });
   addReflectingPool(island,materials,-5.35,-14.95);
   addReflectingPool(island,materials,5.35,-14.95);
@@ -2900,29 +2879,25 @@ function buildEnvironment(scene) {
 
   // Ornate lanterns and crystal groves add life to the walkways; no placeholder visitors are spawned.
   function addParkLamp(x,z,scale=1,hasLocalLight=false){
-    const lamp=new THREE.Group();lamp.position.set(x,0.72,z);lamp.scale.setScalar(scale);island.add(lamp);
-    addMesh(lamp,new THREE.CylinderGeometry(0.25,0.32,0.2,12),materials.darkStone,[0,0.1,0]);
-    addMesh(lamp,new THREE.TorusGeometry(0.27,0.045,8,32),materials.gold,[0,0.19,0]).rotation.x=Math.PI/2;
-    addMesh(lamp,new THREE.CylinderGeometry(0.095,0.16,2.28,16),materials.darkStone,[0,1.35,0]);
+    const lamp=new THREE.Group();lamp.name="JapaneseStoneAndon";
+    lamp.position.set(x,0.72,z);lamp.scale.setScalar(scale);island.add(lamp);
+    const wood=makeMaterial(0x2c1c2b,0.52,0.18,{clearcoat:0.72});
+    addMesh(lamp,new THREE.CylinderGeometry(0.3,0.4,0.18,12),materials.darkStone,[0,0.09,0]);
+    const rim=addMesh(lamp,new THREE.TorusGeometry(0.31,0.035,7,32),materials.gold,[0,0.19,0]);rim.rotation.x=Math.PI/2;
+    addMesh(lamp,new THREE.CylinderGeometry(0.1,0.15,2.05,12),wood,[0,1.27,0]);
+    addMesh(lamp,new THREE.CylinderGeometry(0.16,0.21,0.13,12),materials.gold,[0,2.33,0]);
+    const housing=new THREE.Group();housing.position.set(0,2.62,0);lamp.add(housing);
+    const paper=new THREE.MeshPhysicalMaterial({color:0xe8d7cf,emissive:0xffcf9a,emissiveIntensity:0.4,roughness:0.86,side:THREE.DoubleSide});
+    addMesh(housing,new THREE.BoxGeometry(0.56,0.62,0.56),paper,[0,0,0],null,false,false);
     for(let k=0;k<4;k++){
-      const rib=addMesh(lamp,new THREE.BoxGeometry(0.026,1.82,0.026),materials.gold,[0,1.36,0.14]);
-      rib.rotation.y=k*Math.PI/2;
+      const angle=k*Math.PI/2;
+      const bar=addMesh(housing,new THREE.BoxGeometry(0.045,0.76,0.045),wood,[Math.sin(angle)*0.27,0,Math.cos(angle)*0.27]);
+      bar.rotation.y=angle;
     }
-    addMesh(lamp,new THREE.TorusGeometry(0.19,0.04,8,32),materials.trim,[0,2.42,0]).rotation.x=Math.PI/2;
-    addMesh(lamp,new THREE.CylinderGeometry(0.24,0.3,0.16,12),materials.gold,[0,2.55,0]);
-    // Hexagonal glass lantern cage around a warm crystal lamp.
-    for(let k=0;k<6;k++){
-      const a=k/6*Math.PI*2;
-      addMesh(lamp,new THREE.CylinderGeometry(0.025,0.025,0.48,8),materials.silverMetal,
-        [Math.cos(a)*0.19,2.85,Math.sin(a)*0.19]);
-      addMesh(lamp,new THREE.SphereGeometry(0.045,8,8),materials.gold,
-        [Math.cos(a)*0.19,3.11,Math.sin(a)*0.19],null,false,false);
-    }
-    const glass=addMesh(lamp,new THREE.OctahedronGeometry(0.22,1),materials.lampGlow,[0,2.86,0],[0.82,1.12,0.82],null,false,false);
-    const halo=addMesh(lamp,new THREE.TorusGeometry(0.34,0.032,8,40),materials.gold,[0,2.84,0]);halo.rotation.x=Math.PI/2;
-    addMesh(lamp,new THREE.ConeGeometry(0.28,0.34,8),materials.trim,[0,3.28,0]);
-    addMesh(lamp,new THREE.OctahedronGeometry(0.15,1),materials.crystal,[0,3.56,0],[0.68,1.42,0.68],null,false,false);
-    if(hasLocalLight){const glow=new THREE.PointLight(0xffd48d,0.48,5.5,2);glow.position.set(0,2.82,0);lamp.add(glow);}
+    addMesh(housing,new THREE.BoxGeometry(0.68,0.09,0.68),wood,[0,0.4,0]);
+    addMesh(housing,new THREE.ConeGeometry(0.48,0.34,4),materials.roof,[0,0.61,0]);
+    addMesh(lamp,new THREE.OctahedronGeometry(0.1,1),materials.crystal,[0,3.04,0],[0.7,1.35,0.7],null,false,false);
+    if(hasLocalLight){const glow=new THREE.PointLight(0xffd1a1,0.42,4.2,2);glow.position.set(0,2.62,0);lamp.add(glow);}
   }
   [
     [-4,25],[4,25],[-5,14],[5,14],[-10,2],[10,2],[-17,8],[-26,8],
@@ -2951,7 +2926,7 @@ function buildEnvironment(scene) {
     cloud.userData.phase=angle;
   }
     const discoveryZones=[
-    {id:"entrance_gate",name:"星夢入口",description:"穿過星環拱門，正式踏入夜遊園。",x:0,z:45,radius:6.5},
+    {id:"entrance_gate",name:"月見鳥居",description:"穿過朱紅鳥居，走進月色與櫻花交織的神域。",x:0,z:45,radius:6.5},
     {id:"stardream_ticket_booth",name:"星夢票亭",description:"在入口旁確認今晚的園區訊息。",x:-4.8,z:30.5,radius:4.2},
     {id:"astral_plaza",name:"星象中庭",description:"在中央星盤感受浮島的星光脈動。",x:0,z:0,radius:9.0},
     {id:"star_dream_castle",name:"星夢城堡",description:"抬頭欣賞彩繪星窗與多層塔樓。",x:0,z:-18.2,radius:7.2},
@@ -3200,6 +3175,43 @@ function buildPlayer(scene,avatarId="wanderer",customization={}){
     return addMesh(player,new THREE.TubeGeometry(curve,36,radius,7,false),material,null,null,false,false);
   };
   // Split velvet mantle tails make the rear silhouette read as layered formalwear, not a plain cylinder cape.
+  // Four satin fold lines follow the existing lathed robe surface without changing outfit IDs.
+  const robeSurfaceRadius=y=>{
+    const localY=y-0.77;
+    for(let index=1;index<robeProfile.length;index++){
+      const lower=robeProfile[index-1],upper=robeProfile[index];
+      if(localY<=upper.y){
+        const ratio=Math.max(0,Math.min(1,(localY-lower.y)/(upper.y-lower.y)));
+        return lower.x+(upper.x-lower.x)*ratio;
+      }
+    }
+    return robeProfile[robeProfile.length-1].x;
+  };
+  [-1.08,1.08,2.06,4.22].forEach((angle,index)=>{
+    const points=[1.12,0.94,0.72,0.5,0.34].map((y,step)=>{
+      const progress=step/4,theta=angle+Math.sin(progress*Math.PI)*(index%2?-.045:.045);
+      const radius=robeSurfaceRadius(y)+0.009;
+      return [Math.sin(theta)*radius,y,Math.cos(theta)*radius];
+    });
+    curveLine(points,new THREE.MeshPhysicalMaterial({color:style.mantle,roughness:0.86,metalness:0.01,sheen:0.72,sheenColor:new THREE.Color(0xc9b8e2),sheenRoughness:0.94}),0.0055);
+  });
+  robeBody.userData.drapeFoldCount=4;
+  // Crossed haori lapels, an obi knot and braided cords make the silhouette read as Japanese fantasy formalwear.
+  const lapelLeft=new THREE.Shape();
+  lapelLeft.moveTo(-0.28,1.19);lapelLeft.quadraticCurveTo(-0.12,1.12,0.02,0.98);
+  lapelLeft.lineTo(0.16,0.55);lapelLeft.lineTo(0.04,0.51);lapelLeft.lineTo(-0.18,0.86);lapelLeft.quadraticCurveTo(-0.31,1.02,-0.28,1.19);
+  const lapelRight=new THREE.Shape();
+  lapelRight.moveTo(0.28,1.19);lapelRight.quadraticCurveTo(0.12,1.12,-0.02,0.98);
+  lapelRight.lineTo(-0.16,0.55);lapelRight.lineTo(-0.04,0.51);lapelRight.lineTo(0.18,0.86);lapelRight.quadraticCurveTo(0.31,1.02,0.28,1.19);
+  const lapelMaterial=new THREE.MeshPhysicalMaterial({color:style.mantle,roughness:0.58,metalness:0.06,sheen:0.88,sheenColor:new THREE.Color(0x9c8fc1),side:THREE.DoubleSide});
+  const lapelA=addMesh(player,new THREE.ExtrudeGeometry(lapelLeft,{depth:0.025,bevelEnabled:true,bevelSegments:2,bevelSize:0.012,bevelThickness:0.012,curveSegments:16}),lapelMaterial,[0,0,0.285],null,true,false);
+  const lapelB=addMesh(player,new THREE.ExtrudeGeometry(lapelRight,{depth:0.025,bevelEnabled:true,bevelSegments:2,bevelSize:0.012,bevelThickness:0.012,curveSegments:16}),lapelMaterial,[0,0,0.292],null,true,false);
+  lapelA.userData.animeOutline=true;lapelB.userData.animeOutline=true;
+  curveLine([[-0.27,1.17,0.32],[-0.12,1.03,0.326],[0,0.91,0.33],[0.12,0.74,0.326],[0.16,0.59,0.32]],coutureGold,0.008);
+  curveLine([[0.27,1.17,0.327],[0.12,1.03,0.333],[0,0.91,0.337],[-0.12,0.74,0.333],[-0.16,0.59,0.327]],coutureSilver,0.0065);
+  const obiKnot=addMesh(player,new THREE.SphereGeometry(0.12,18,14),coutureGem,[0,0.79,-0.29],[1.15,0.92,0.58],false,false);
+  const tassel=addMesh(player,new THREE.ConeGeometry(0.065,0.34,10),coutureGold,[0.09,0.54,-0.29],[0.65,1,0.65],false,false);
+  tassel.rotation.z=-0.12;
   const backMantleMaterial=new THREE.MeshPhysicalMaterial({
     color:style.mantle,roughness:0.48,metalness:0.12,clearcoat:0.72,
     clearcoatRoughness:0.2,sheen:0.86,sheenColor:new THREE.Color(0xc9b9eb),
@@ -3256,19 +3268,24 @@ function buildPlayer(scene,avatarId="wanderer",customization={}){
     addMesh(player,new THREE.SphereGeometry(0.09,14,10),metal,[x,0.115,0.105],[0.94,0.52,1.25],false,false);
     const bootPiping=addMesh(player,new THREE.TorusGeometry(0.083,0.012,6,22),coutureGold,[x,0.18,0.105]);
     bootPiping.rotation.x=Math.PI/2;
-    const sleeve=addMesh(player,new THREE.CylinderGeometry(0.082,0.12,0.37,18,2),mantle,[x*1.66,0.91,0.025]);
+    const sleeve=addMesh(player,new THREE.CylinderGeometry(0.105,0.24,0.52,24,3,true),mantle,[x*1.72,0.91,0.025],[1,1,0.78]);
     sleeve.rotation.z=x<0?0.13:-0.13;
-    const sleeveBand=addMesh(player,new THREE.TorusGeometry(0.092,0.018,6,24),coutureGold,[x*1.78,0.79,0.04]);
+    const sleeveBand=addMesh(player,new THREE.TorusGeometry(0.205,0.022,7,32),coutureGold,[x*1.72,0.66,0.055],[1,1,0.82]);
     sleeveBand.rotation.x=Math.PI/2;
     addMesh(player,new THREE.SphereGeometry(0.13,16,12),robe,[x*1.55,1.03,0],[1,0.86,0.92]);
     addMesh(player,new THREE.SphereGeometry(0.09,14,10),skin,[x*1.78,0.76,0.06]);
     const cuff=addMesh(player,new THREE.TorusGeometry(0.095,0.022,6,20),metal,[x*1.78,0.82,0.06]);
     cuff.rotation.x=Math.PI/2;
+    const sleeveFold=new THREE.CatmullRomCurve3([
+      new THREE.Vector3(x*1.72-0.12,1.12,0.19),new THREE.Vector3(x*1.72-0.17,0.96,0.215),
+      new THREE.Vector3(x*1.72-0.19,0.78,0.205),new THREE.Vector3(x*1.72-0.15,0.68,0.18)
+    ]);
+    addMesh(player,new THREE.TubeGeometry(sleeveFold,28,0.006,5,false),coutureSilver,null,null,false,false);
   });
   // Keep facial features, hair and neck in one scaled rig. Slightly smaller head proportions
   // move the avatar away from a toy-like silhouette while preserving all customization coordinates.
   const headRig=new THREE.Group();
-  const headScale=0.86;
+  const headScale=0.98;
   headRig.scale.setScalar(headScale);
   headRig.position.set(0,1.45*(1-headScale),0.025*(1-headScale));
   player.add(headRig);
@@ -3285,7 +3302,7 @@ function buildPlayer(scene,avatarId="wanderer",customization={}){
     return addMesh(headRig,new THREE.TubeGeometry(curve,18,radius,6,false),material,null,null,false,false);
   };
   const addFaceLash=points=>{
-    const lash=addFaceCurve(points,0.0036,shadow);
+    const lash=addFaceCurve(points,0.0048,shadow);
     faceLashCount++;
     return lash;
   };
@@ -3422,6 +3439,10 @@ function buildPlayer(scene,avatarId="wanderer",customization={}){
   addMesh(headRig,new THREE.TubeGeometry(diademCurve,32,0.014,7,false),coutureGold,null,null,false,false);
   [-1,1].forEach(side=>addMesh(headRig,new THREE.OctahedronGeometry(0.045,1),coutureGem,[side*0.2,1.665,0.19],[0.72,1.28,0.72],null,false,false));
   // Eye silhouette follows the selected traveler archetype without adding saved appearance fields.
+  // Fine layered fringe strands catch the rim light and keep the face readable at mobile distance.
+  addHairStrand([[-0.2,1.72,0.12],[-0.15,1.78,0.2],[-0.08,1.77,0.245],[-0.02,1.71,0.257]],0.009,hairHighlight);
+  addHairStrand([[0.02,1.72,0.257],[0.095,1.77,0.245],[0.16,1.75,0.2],[0.2,1.69,0.13]],0.008,hairHighlight);
+  addHairStrand([[-0.06,1.75,0.25],[-0.035,1.79,0.258],[0.015,1.78,0.26],[0.055,1.73,0.258]],0.0055,hairHighlight);
   const eyePoint=([x,y,z])=>[
     x*eyeShape.width,
     1.5+(y-1.5)*eyeShape.height+(Math.abs(x)-0.095)*eyeShape.tilt,
@@ -3429,17 +3450,17 @@ function buildPlayer(scene,avatarId="wanderer",customization={}){
   ];
   [-1,1].forEach(side=>{
     const eyeCenter=eyePoint([side*0.095,1.5,0.236]);
-    const eyeWhiteMesh=addMesh(headRig,new THREE.SphereGeometry(0.054,24,18),eyeWhite,eyeCenter,
-      [1.22*eyeShape.width,0.9*eyeShape.height,0.48]);
+    const eyeWhiteMesh=addMesh(headRig,new THREE.SphereGeometry(0.064,28,20),eyeWhite,eyeCenter,
+      [1.3*eyeShape.width,1.04*eyeShape.height,0.5]);
     eyeWhiteMesh.userData.animeEyeShape=eyeShape.id;
     eyeWhiteMesh.userData.eyeProfileAvatarType=avatarType;
-    addMesh(headRig,new THREE.SphereGeometry(0.036,22,18),iris,eyePoint([side*0.095,1.5,0.263]),
+    addMesh(headRig,new THREE.SphereGeometry(0.043,24,18),iris,eyePoint([side*0.095,1.5,0.263]),
       [1.05*eyeShape.width,1.04*eyeShape.height,0.52]);
-    addMesh(headRig,new THREE.SphereGeometry(0.017,18,14),pupil,eyePoint([side*0.095,1.5,0.281]),
+    addMesh(headRig,new THREE.SphereGeometry(0.02,20,16),pupil,eyePoint([side*0.095,1.5,0.281]),
       [eyeShape.width,eyeShape.height,0.5]);
-    addMesh(headRig,new THREE.SphereGeometry(0.012,12,10),eyeWhite,eyePoint([side*0.107,1.519,0.291]),
+    addMesh(headRig,new THREE.SphereGeometry(0.016,14,12),eyeWhite,eyePoint([side*0.107,1.519,0.291]),
       [1,1,0.65],false,false);
-    addMesh(headRig,new THREE.SphereGeometry(0.006,10,8),eyeWhite,eyePoint([side*0.084,1.491,0.291]),
+    addMesh(headRig,new THREE.SphereGeometry(0.008,10,8),eyeWhite,eyePoint([side*0.084,1.491,0.291]),
       null,false,false);
     const upperLid=addFaceCurve([
       [side*0.15,1.5,0.235],[side*0.13,1.532,0.252],

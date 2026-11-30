@@ -51,7 +51,7 @@ test("avatar face and hair use a proportion-adjusted head rig", () => {
   const start = source.indexOf("function buildPlayer(");
   const end = source.indexOf("\nfunction ", start + 1);
   const buildPlayer = source.slice(start, end === -1 ? undefined : end);
-  assert.match(buildPlayer, /const headScale=0\.86;/);
+  assert.match(buildPlayer, /const headScale=0\.98;/);
   assert.match(buildPlayer, /const headRig=new THREE\.Group\(\);/);
   const headStart = buildPlayer.indexOf("// A visible neck and jeweled collar");
   const headEnd = buildPlayer.indexOf("// Traveler archetype controls the silhouette");

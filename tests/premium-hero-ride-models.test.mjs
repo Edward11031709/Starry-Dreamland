@@ -24,16 +24,18 @@ const loader=section("async function loadPremiumParkAssets(","const gameMeta =")
 const hider=section("function hideProceduralRideMeshes(","function applyPremiumRideFootprint(");
 const collision=section("function blockedAt(x,z) {","world.onAvatarChange = event");
 
-test("the main castle is replaced by the detailed Castle Keep with pinned LODs and integrity hashes",()=>{
-  const castle=assetLine("castle-keep");
-  assert.ok(castle.includes("https://tevy.dev/models/castle-keep/v2/lod0.glb"));
-  assert.ok(castle.includes("https://tevy.dev/models/castle-keep/v2/lod1.glb"));
-  assert.ok(castle.includes("e28e3d31fd547cafc484e453d384f30554d82c55bd98535308b4c844ac8411e0"));
-  assert.ok(castle.includes("8dea85a015a2d60c05709357174504b59c858fb79fa4050301771591a77b9f2f"));
-  assert.ok(castle.includes("height:17.2"));
-  assert.ok(castle.includes('motionType:"castle-portcullis"'));
+test("the western Castle Keep is removed and the moon shrine is the park's hero landmark",()=>{
+  const assets=section("const PREMIUM_PARK_ASSETS = [","function sha256Hex(");
+  assert.doesNotMatch(assets,/id:"castle-keep"/);
+  const castle=section("function buildCastle(scene,materials){","function buildObservatory(");
+  assert.match(castle,/shrine\.name="StarDreamCastle"/);
+  assert.match(castle,/const tiers=\[/);
+  assert.match(castle,/tierRoof\(t\.half,t\.inner/);
+  assert.match(castle,/shojiPanels/);
+  assert.match(castle,/title:"月見神域"/);
+  assert.match(castle,/komainu|guardian/);
 });
-
+ 
 test("the carousel uses its detailed CC0 model and all moving platform, canopy and seat pivots",()=>{
   const carousel=assetLine("carousel");
   assert.ok(carousel.includes("https://tevy.dev/models/carousel/v2/lod0.glb"));
@@ -63,13 +65,13 @@ test("the Ferris wheel uses 24 authored gondola pivots and keeps cabins level du
   assert.match(controller,/node\.rotation\.z=gondolaBases\[index\]-angle/);
 });
 
-test("the Castle Keep portcullis moves with a smooth open, hold and close cycle",()=>{
-  assert.match(controller,/findPremiumNode\(model,"portcullis"\)/);
-  assert.match(controller,/const phase=elapsed%22/);
-  assert.match(controller,/THREE\.MathUtils\.smoothstep/);
-  assert.match(controller,/gate\.position\.y=closedY\+lift\*3\.5/);
+test("the shrine roof uses curved Japanese eaves and keeps a walkable front entry",()=>{
+  const castle=section("function buildCastle(scene,materials){","function buildObservatory(");
+  assert.match(castle,/new THREE\.CatmullRomCurve3\(edgePoints,true/);
+  assert.match(castle,/kasagi|doors|ceremonial stair/);
+  assert.match(castle,/new THREE\.BoxGeometry\(1\.62,1\.7,0\.11\)/);
 });
-
+ 
 test("manual controllers are checked before a procedural ride or castle fallback is hidden",()=>{
   const rideBranch=mount.slice(mount.indexOf("if(config.rideId){"),mount.indexOf("if(config.target){"));
   const targetBranch=mount.slice(mount.indexOf("if(config.target){"),mount.indexOf("else if(config.positions){"));
@@ -104,7 +106,7 @@ test("the new ride palette harmonizes saturated colours without replacing author
 
 test("the upgraded castle has a broad rectangular collider with a clear front doorway",()=>{
   assert.match(source,/halfWidth:10\.2,halfDepth:7\.7/);
-  assert.match(source,/entryGapHalfWidth:2\.6,entryGapDepth:1\.8/);
+  assert.match(source,/entryGapHalfWidth:2\.6,entryGapDepth:3\.7/);
   assert.match(collision,/const doorway=Number\.isFinite\(collider\.entryGapHalfWidth\)/);
   assert.match(collision,/return inside&&!doorway/);
   assert.ok(source.includes("addContactShadow(0,-18.2,22.4,17.4,0.79)"));

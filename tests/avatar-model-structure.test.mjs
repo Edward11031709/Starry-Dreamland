@@ -101,10 +101,10 @@ const buildPlayer = context.buildPlayer;
 
 test("all existing hairstyle options build refined strands without changing appearance keys", () => {
   const expectedStrands = new Map([
-    ["long", 8],
-    ["short", 7],
-    ["twin", 8],
-    ["hood", 6]
+    ["long", 11],
+    ["short", 10],
+    ["twin", 11],
+    ["hood", 9]
   ]);
 
   for (const [hairStyle, expectedCount] of expectedStrands) {
