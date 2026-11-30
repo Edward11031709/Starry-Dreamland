@@ -51,7 +51,6 @@ test("moon shrine uses a five-tier roof, shoji panels and a front stair", () => 
   assert.match(castle, /for\(let step=0;step<5;step\+\+\)/);
   assert.match(castle, /new THREE\.CatmullRomCurve3\(edgePoints,true/);
 });
-});
 
 test("park threshold uses a torii, shimenawa and paper shide", () => {
   const gateStart = source.indexOf("function buildEntranceGate(");
