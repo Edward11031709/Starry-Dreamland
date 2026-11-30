@@ -1,14 +1,10 @@
-name: 星夢樂園檢查與正式發布
+name: 星夢樂園正式發布
 
 on:
-  pull_request:
-    branches: [main]
-  push:
-    branches: [main]
   workflow_dispatch:
     inputs:
       confirm_release:
-        description: 我已檢查此版本並確認發布到公開網站
+        description: 我已檢查指定 main 版本並明確批准發布到公開網站
         required: true
         type: boolean
         default: false
@@ -65,11 +61,13 @@ jobs:
           NODE
 
   deploy:
-    name: 擁有者核准的主線正式發布
+    name: 使用者明確核准後發布正式版
     needs: validate
     if: >-
-      (github.event_name == 'push' && github.ref == 'refs/heads/main' && github.actor == 'Edward11031709') ||
-      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && github.actor == 'Edward11031709' && inputs.confirm_release == true)
+      github.event_name == 'workflow_dispatch' &&
+      github.ref == 'refs/heads/main' &&
+      github.actor == 'Edward11031709' &&
+      inputs.confirm_release == true
     permissions:
       contents: read
       pages: write
@@ -99,3 +97,4 @@ jobs:
       - name: 發布正式網站
         id: deployment
         uses: actions/deploy-pages@v4
+
