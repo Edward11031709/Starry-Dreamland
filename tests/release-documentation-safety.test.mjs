@@ -30,7 +30,7 @@ test("manual redeployment remains owner-confirmed and main-only", () => {
 });
 
 test("documents distinguish routine updates from major changes requiring user acceptance", () => {
-  assert.match(guide, /一般低風險/);
+  assert.match(guide, /日常低風險更新/);
   assert.match(guide, /重大變更/);
   assert.match(guide, /明確批准/);
   assert.match(checklist, /重大變更（必須先人工測試）/);
