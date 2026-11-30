@@ -4,7 +4,7 @@
 
 - 最新 main HEAD：`c42701c177371924e416dd4489c9753e52ca6a46`。該版本的 `.github/workflows/pages.yml` 仍含 `push: branches: [main]`，且 deploy 條件允許 owner main push 自動部署；與使用者最新明確要求不符。
 - PR #37 已關閉，禮服曲面摺線移植 commit 已進入 main；PR #36「重製月見神域和風場景與動漫旅人角色」仍為重大美術候選，尚待桌機／手機橫向 WebGL 驗收。PR #27 仍開啟且分支已嚴重分歧。
-- 本次政策修正候選位於 `feature/manual-only-production-release-20261130-r2`，以最新 main SHA 建立；正式 Pages workflow 僅保留 `workflow_dispatch`，另設獨立 `ci.yml` 供 PR 與開發分支測試。
+- 本次政策修正候選位於 `feature/manual-only-production-release-20261130-r2`，以最新 main SHA 建立；正式 Pages workflow 僅保留 `workflow_dispatch`，另設獨立 `ci.yml` 供 PR 與開發分支測試；dispatch 必須填入 `approved_commit_sha`，deploy 會比對 `github.sha`，不一致即跳過。
 - 候選分支未建立 PR，因目前 main 的舊 Pages workflow 仍會在 pull_request 事件啟動；為避免本次自動化觸發 production workflow，暫時只保留可審查的開發分支。
 - 本次 main 更新 c42701 之後，舊 workflow 的 main-push 部署條件可能符合執行條件；目前 GitHub 連線無法取得 push-triggered workflow runs，combined status 無狀態，因此**無法確認是否曾自動部署**。不得把 main HEAD 當作公開網站 SHA。
 - 最新文件記載的最近一次可確認成功正式 Pages 部署仍為 Actions #185（run ID `45029236953`，2026-11-22），來源 SHA：`549443d377c5db5e1ad9abb6f045bc90311eeec0`；公開 `release.json` 本次未能讀取。
