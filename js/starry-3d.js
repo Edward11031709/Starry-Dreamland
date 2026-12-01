@@ -3139,6 +3139,8 @@ function createTaperedHairLockGeometry(THREE,points,width=0.05,depth=0.026,segme
   geometry.userData.hairLockSegments=segments;
   geometry.userData.hairLockRadialSegments=radialSegments;
   geometry.userData.hairLockTipScale=0.035;
+  geometry.userData.hairLockStart=points[0].slice();
+  geometry.userData.hairLockEnd=points[points.length-1].slice();
   return geometry;
 }
 
