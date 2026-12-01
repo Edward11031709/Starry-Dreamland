@@ -207,13 +207,24 @@ test("all existing hairstyle options build refined strands without changing appe
     const hairLocks = [];
     player.traverse(object => { if (object.userData?.taperedHairLock) hairLocks.push(object); });
     assert.equal(hairLocks.length, expectedHairLocks.get(hairStyle));
-    assert.ok(hairLocks.every(lock =>
-      lock.geometry.userData.taperedHairLock &&
-      lock.geometry.userData.hairLockTipScale === 0.035 &&
-      lock.geometry.attributes.position.count === 15 * 9 &&
-      lock.geometry.index.length === 14 * 8 * 6 &&
-      lock.geometry.normalsComputed
-    ), `${hairStyle} tapered hair locks should have smooth, indexed, tapered geometry`);
+    assert.ok(hairLocks.every(lock => {
+      const geometry=lock.geometry;
+      const positions=geometry.attributes.position.array;
+      const start=geometry.userData.hairLockStart;
+      const end=geometry.userData.hairLockEnd;
+      const first=positions.slice(0,3);
+      const tipOffset=14*9*3;
+      const tip=positions.slice(tipOffset,tipOffset+3);
+      const radius=(point,center)=>Math.hypot(
+        point[0]-center[0],point[1]-center[1],point[2]-center[2]
+      );
+      return geometry.userData.taperedHairLock &&
+        geometry.userData.hairLockTipScale === 0.035 &&
+        geometry.attributes.position.count === 15 * 9 &&
+        geometry.index.length === 14 * 8 * 6 &&
+        geometry.normalsComputed &&
+        radius(tip,end) < radius(first,start) * 0.05;
+    }), `${hairStyle} tapered hair locks should have smooth, indexed geometry and a narrowed tip`);
     assert.equal(player.userData.faceLashCount, 2, `${hairStyle} avatar should include two fine upper lashes`);
     assert.ok(player.userData.animeMaterialCount > 10, "avatar surfaces should use cel-shaded materials");
     assert.ok(player.userData.animeOutlineCount >= 4, "main outfit and head silhouette should have ink contours");
