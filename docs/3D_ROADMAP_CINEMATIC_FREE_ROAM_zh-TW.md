@@ -224,3 +224,14 @@
 - 從過期 PR #27 只移植仍未包含在 main 的四道低對比緞面摺線；依既有 robeProfile 做曲面半徑插值，保留原服裝輪廓、髮型、appearance 欄位、碰撞與動畫。
 - PR #27 的髮際線髮束及眼尾睫線已存在於目前 main，不重複疊加。
 - 新增 robe fold 結構測試；此小型外觀細節修正需 CI 通過後才合併／例行發布。
+
+## 2026-12-01：旅人髮束漸縮曲面網格（候選分支）
+
+- 將長髮後側兩束與中央後髮、雙馬尾尾束、短髮三片瀏海改為自訂 BufferGeometry 漸縮髮束；以 Catmull-Rom 曲線取樣、橢圓截面、UV、索引面與頂點法線建立連續髮束，尾端縮至基部截面 3.5%，避免固定半徑 TubeGeometry／ConeGeometry 的硬管與尖錐外觀。
+- 長髮增加三片後腦分層髮束，雙馬尾改用兩片彎曲尾束，短髮增加三片方向不同的瀏海；保留既有四種 hairStyle ID、髮色、旅人類型、頭部 rig 與外觀保存欄位。
+- 新增 hairLockCount 僅作模型診斷，不加入 appearance JSON；未修改 Supabase schema／RLS／RPC／migration、玩家資料、星塵、服裝所有權或多人同步。
+- 更新 avatar-model-structure.test.mjs，以 mock Three.js 幾何 API 驗證各髮型髮束數量、頂點／索引數量、頂點法線及尾端漸縮參數。
+- 本批只改善現有程序化髮型輪廓，**不是完整骨架髮絲資產或最終手遊角色模型**；尚未完成真實 WebGL 正面／側面／背面遮擋檢查、髮束與肩膀穿插檢查及手機橫向 FPS 驗收。
+- 此分支以 main 最新 SHA c42701c177371924e416dd4489c9753e52ca6a46 建立。PR #36 亦修改 js/starry-3d.js 且目前落後 main，後續整合時需重新比對髮型區塊，不可直接疊加或合併。
+- 不新增 NPC／假玩家，不發布正式網站；所有成果保留於獨立 feature 分支及 PR。
+
