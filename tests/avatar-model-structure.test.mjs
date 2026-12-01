@@ -4,10 +4,13 @@ import { readFileSync } from "node:fs";
 import vm from "node:vm";
 
 const source = readFileSync(new URL("../js/starry-3d.js", import.meta.url), "utf8");
+const helperStart = source.indexOf("function createTaperedHairLockGeometry(");
 const start = source.indexOf("function buildPlayer(");
 const end = source.indexOf("\n\n\nfunction mount(", start);
+assert.notEqual(helperStart, -1, "tapered hair geometry helper must exist");
 assert.notEqual(start, -1, "buildPlayer must exist");
 assert.notEqual(end, -1, "buildPlayer must end before mount");
+const hairGeometryHelper = source.slice(helperStart, start);
 
 class MockTransform {
   set(x, y, z) { this.x = x; this.y = y; this.z = z; }
@@ -163,7 +166,7 @@ function addMesh(parent, geometry, material, position, scale, cast = true, recei
 }
 
 const context = { THREE, makeMaterial, addMesh };
-vm.runInNewContext(`${source.slice(start, end)}\nthis.buildPlayer = buildPlayer;`, context);
+vm.runInNewContext(`${hairGeometryHelper}\n${source.slice(start, end)}\nthis.buildPlayer = buildPlayer;`, context);
 const buildPlayer = context.buildPlayer;
 
 test("tailored robe builds four low-profile fabric folds that follow its sculpted profile",()=>{
