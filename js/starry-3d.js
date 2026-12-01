@@ -3100,6 +3100,48 @@ function disposeWorld(world) {
   });
 }
 
+function createTaperedHairLockGeometry(THREE,points,width=0.05,depth=0.026,segments=14,radialSegments=8){
+  const curve=new THREE.CatmullRomCurve3(points.map(([x,y,z])=>new THREE.Vector3(x,y,z)));
+  const positions=[];
+  const uvs=[];
+  const indices=[];
+  const reference=new THREE.Vector3(0,0,1);
+  for(let i=0;i<=segments;i++){
+    const t=i/segments;
+    const center=curve.getPoint(t);
+    const tangent=curve.getTangent(t).normalize();
+    const side=new THREE.Vector3().crossVectors(tangent,reference);
+    if(side.lengthSq()<1e-8)side.set(1,0,0);
+    side.normalize();
+    const normal=new THREE.Vector3().crossVectors(side,tangent).normalize();
+    const taper=0.035+0.965*Math.pow(1-t,0.78);
+    for(let j=0;j<=radialSegments;j++){
+      const angle=(j/radialSegments)*Math.PI*2;
+      const vertex=center.clone()
+        .addScaledVector(side,Math.cos(angle)*width*taper)
+        .addScaledVector(normal,Math.sin(angle)*depth*taper);
+      positions.push(vertex.x,vertex.y,vertex.z);
+      uvs.push(j/radialSegments,t);
+      if(i<segments&&j<radialSegments){
+        const a=i*(radialSegments+1)+j;
+        const b=a+radialSegments+1;
+        indices.push(a,b,a+1,a+1,b,b+1);
+      }
+    }
+  }
+  const geometry=new THREE.BufferGeometry();
+  geometry.setAttribute("position",new THREE.Float32BufferAttribute(positions,3));
+  geometry.setAttribute("uv",new THREE.Float32BufferAttribute(uvs,2));
+  geometry.setIndex(indices);
+  geometry.computeVertexNormals();
+  geometry.userData=geometry.userData||{};
+  geometry.userData.taperedHairLock=true;
+  geometry.userData.hairLockSegments=segments;
+  geometry.userData.hairLockRadialSegments=radialSegments;
+  geometry.userData.hairLockTipScale=0.035;
+  return geometry;
+}
+
 function buildPlayer(scene,avatarId="wanderer",customization={}){
   const styles={
     wanderer:{robe:0x30466f,mantle:0x6556a2,metal:0x8cbcd8},
@@ -3303,12 +3345,20 @@ function buildPlayer(scene,avatarId="wanderer",customization={}){
   headRig.position.set(0,1.45*(1-headScale),0.025*(1-headScale));
   player.add(headRig);
   let hairStrandCount=0;
+  let hairLockCount=0;
   let faceLashCount=0;
   const addHairStrand=(points,radius=0.012,material=hairHighlight)=>{
     const curve=new THREE.CatmullRomCurve3(points.map(point=>new THREE.Vector3(point[0],point[1],point[2])));
     const strand=addMesh(headRig,new THREE.TubeGeometry(curve,18,radius,5,false),material,null,null,false,false);
     hairStrandCount++;
     return strand;
+  };
+  const addTaperedHairLock=(points,width,depth,material=hair)=>{
+    const geometry=createTaperedHairLockGeometry(THREE,points,width,depth);
+    const lock=addMesh(headRig,geometry,material,null,null,false,false);
+    lock.userData.taperedHairLock=true;
+    hairLockCount++;
+    return lock;
   };
   const addFaceCurve=(points,radius,material)=>{
     const curve=new THREE.CatmullRomCurve3(points.map(point=>new THREE.Vector3(point[0],point[1],point[2])));
@@ -3366,13 +3416,20 @@ function buildPlayer(scene,avatarId="wanderer",customization={}){
   if(appearance.hairStyle==="long"){
     [-1,1].forEach(side=>{
       addMesh(headRig,new THREE.SphereGeometry(0.085,14,12),hair,[side*0.235,1.34,-0.015],[0.8,2.3,0.98]);
-      addMesh(headRig,new THREE.ConeGeometry(0.07,0.48,10),hair,[side*0.245,1.03,-0.12]);
+      addTaperedHairLock([
+        [side*0.22,1.57,-0.12],[side*0.27,1.38,-0.2],
+        [side*0.25,1.14,-0.19],[side*0.22,0.94,-0.13]
+      ],0.055,0.028,hair);
     });
     addMesh(headRig,new THREE.SphereGeometry(0.18,14,12),hair,[0,1.34,-0.19],[1.0,1.2,0.75]);
+    addTaperedHairLock([[0,1.59,-0.16],[0.015,1.4,-0.24],[0,1.15,-0.25],[0.01,0.9,-0.18]],0.075,0.032,hair);
   }else if(appearance.hairStyle==="twin"){
     [-1,1].forEach(side=>{
       addMesh(headRig,new THREE.SphereGeometry(0.12,16,12),hair,[side*0.29,1.62,-0.015],[1,1.05,1]);
-      addMesh(headRig,new THREE.ConeGeometry(0.07,0.42,10),hair,[side*0.34,1.31,-0.04]);
+      addTaperedHairLock([
+        [side*0.29,1.58,-0.04],[side*0.36,1.43,-0.08],
+        [side*0.35,1.2,-0.09],[side*0.31,1.03,-0.03]
+      ],0.05,0.03,hair);
       addMesh(headRig,new THREE.TorusGeometry(0.13,0.022,6,20),trim,[side*0.29,1.64,-0.015]);
     });
   }else if(appearance.hairStyle==="hood"){
@@ -3382,6 +3439,9 @@ function buildPlayer(scene,avatarId="wanderer",customization={}){
   }else{
     [-1,1].forEach(side=>addMesh(headRig,new THREE.SphereGeometry(0.07,12,10),hair,[side*0.23,1.39,-0.01],[0.8,1.4,0.9]));
     addMesh(headRig,new THREE.TorusGeometry(0.11,0.018,6,24),trim,[0,1.67,-0.02]);
+    addTaperedHairLock([[-0.18,1.69,0.17],[-0.14,1.63,0.23],[-0.1,1.56,0.24]],0.034,0.012,hair);
+    addTaperedHairLock([[-0.06,1.72,0.19],[-0.025,1.65,0.25],[0.015,1.59,0.25]],0.032,0.012,hair);
+    addTaperedHairLock([[0.08,1.7,0.17],[0.13,1.64,0.23],[0.17,1.57,0.22]],0.03,0.011,hair);
   }
   // Refined, low-segment hair locks add readable silhouettes without a heavy skinned mesh.
   if(appearance.hairStyle==="long"){
@@ -3668,6 +3728,7 @@ function buildPlayer(scene,avatarId="wanderer",customization={}){
   });
 
   player.userData.hairStrandCount=hairStrandCount;
+  player.userData.hairLockCount=hairLockCount;
   player.userData.faceLashCount=faceLashCount;
   player.userData.animeMaterialCount=animeMaterialCount;
   player.userData.animeOutlineCount=animeOutlineCount;
