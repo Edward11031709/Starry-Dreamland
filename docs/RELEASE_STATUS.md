@@ -4,6 +4,7 @@
 - 將長髮後側三片髮束、雙馬尾兩片尾束及短髮三片瀏海改為漸縮 BufferGeometry 曲面髮束；以 14 段、8 個徑向分段、UV／索引面及頂點法線建立，末端截面縮至基部的 3.5%。
 - 保留既有 hairStyle ID 與 appearance JSON 四個欄位；不修改 Supabase schema／RLS／RPC／migration、正式玩家資料、星塵、服裝所有權或多人同步。
 - Actions run #46564392462（run ID 46564392462）對候選 HEAD 9b3702924a6843d944969eeeed247c9a77f15aad 成功：Node tests 99 passed／0 failed，Three.js、Supabase Edge Function 語法及首頁 import map／inline JavaScript parse 通過。
+- 隨後的文件更新 HEAD `0f1b03bfb367a6197a39dfbbdacaa6595d36701b` 亦由 Actions run #46564481296 成功驗證：Node tests 99 passed／0 failed，所有 workflow steps 成功。
 - 真實 WebGL 多角度、髮束穿插與手機橫向 FPS 尚未人工驗收；此為程序化髮束網格精修，不宣稱完成最終手遊角色資產。
 - PR #36 同樣修改 js/starry-3d.js 且落後 main；本 PR 與 #36 後續整合時需人工比對，避免重複覆蓋。
 - 本候選只留在 feature 分支；未合併 main、未觸發 production workflow、未發布 Pages。
