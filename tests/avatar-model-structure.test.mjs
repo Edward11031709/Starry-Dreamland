@@ -54,6 +54,69 @@ class MockColor {
   constructor(value) { this.value = value; }
 }
 
+class MockVector3 {
+  constructor(x=0,y=0,z=0) { this.x=x; this.y=y; this.z=z; }
+  clone() { return new MockVector3(this.x,this.y,this.z); }
+  set(x,y,z) { this.x=x; this.y=y; this.z=z; return this; }
+  lengthSq() { return this.x*this.x+this.y*this.y+this.z*this.z; }
+  normalize() {
+    const length=Math.sqrt(this.lengthSq());
+    if(length>0){this.x/=length;this.y/=length;this.z/=length;}
+    return this;
+  }
+  crossVectors(a,b) {
+    this.x=a.y*b.z-a.z*b.y;
+    this.y=a.z*b.x-a.x*b.z;
+    this.z=a.x*b.y-a.y*b.x;
+    return this;
+  }
+  addScaledVector(vector,scale) {
+    this.x+=vector.x*scale;this.y+=vector.y*scale;this.z+=vector.z*scale;
+    return this;
+  }
+}
+
+class MockCatmullRomCurve3 {
+  constructor(points) { this.points=points; }
+  getPoint(t) {
+    const scaled=Math.max(0,Math.min(1,t))*(this.points.length-1);
+    const index=Math.min(this.points.length-2,Math.floor(scaled));
+    const alpha=scaled-index;
+    const a=this.points[index],b=this.points[index+1];
+    return new MockVector3(
+      a.x+(b.x-a.x)*alpha,
+      a.y+(b.y-a.y)*alpha,
+      a.z+(b.z-a.z)*alpha
+    );
+  }
+  getTangent(t) {
+    const scaled=Math.max(0,Math.min(1,t))*(this.points.length-1);
+    const index=Math.min(this.points.length-2,Math.floor(scaled));
+    const a=this.points[index],b=this.points[index+1];
+    return new MockVector3(b.x-a.x,b.y-a.y,b.z-a.z).normalize();
+  }
+}
+
+class MockFloat32BufferAttribute {
+  constructor(array,itemSize) {
+    this.array=array;
+    this.itemSize=itemSize;
+    this.count=array.length/itemSize;
+  }
+}
+
+class MockBufferGeometry {
+  constructor() {
+    this.attributes={};
+    this.index=[];
+    this.userData={};
+    this.normalsComputed=false;
+  }
+  setAttribute(name,attribute) { this.attributes[name]=attribute; }
+  setIndex(index) { this.index=index; }
+  computeVertexNormals() { this.normalsComputed=true; }
+}
+
 class MockShape {
   constructor() { this.commands = []; }
   moveTo(...args) { this.commands.push(["moveTo", ...args]); }
@@ -71,7 +134,11 @@ const THREE = new Proxy({
   MeshBasicMaterial: MockMaterial,
   DataTexture: MockGeometry,
   Color: MockColor,
-  Shape: MockShape
+  Shape: MockShape,
+  Vector3: MockVector3,
+  CatmullRomCurve3: MockCatmullRomCurve3,
+  BufferGeometry: MockBufferGeometry,
+  Float32BufferAttribute: MockFloat32BufferAttribute
 }, {
   get(target, property) {
     if (property in target) return target[property];
@@ -119,6 +186,12 @@ test("all existing hairstyle options build refined strands without changing appe
     ["twin", 8],
     ["hood", 6]
   ]);
+  const expectedHairLocks = new Map([
+    ["long", 3],
+    ["short", 3],
+    ["twin", 2],
+    ["hood", 0]
+  ]);
 
   for (const [hairStyle, expectedCount] of expectedStrands) {
     const scene = new MockGroup();
@@ -127,6 +200,17 @@ test("all existing hairstyle options build refined strands without changing appe
     assert.equal(scene.children[0], player, `${hairStyle} avatar should be attached to the scene`);
     assert.equal(player.userData.appearance.hairStyle, hairStyle);
     assert.equal(player.userData.hairStrandCount, expectedCount);
+    assert.equal(player.userData.hairLockCount, expectedHairLocks.get(hairStyle));
+    const hairLocks = [];
+    player.traverse(object => { if (object.userData?.taperedHairLock) hairLocks.push(object); });
+    assert.equal(hairLocks.length, expectedHairLocks.get(hairStyle));
+    assert.ok(hairLocks.every(lock =>
+      lock.geometry.userData.taperedHairLock &&
+      lock.geometry.userData.hairLockTipScale === 0.035 &&
+      lock.geometry.attributes.position.count === 15 * 9 &&
+      lock.geometry.index.length === 14 * 8 * 6 &&
+      lock.geometry.normalsComputed
+    ), `${hairStyle} tapered hair locks should have smooth, indexed, tapered geometry`);
     assert.equal(player.userData.faceLashCount, 2, `${hairStyle} avatar should include two fine upper lashes`);
     assert.ok(player.userData.animeMaterialCount > 10, "avatar surfaces should use cel-shaded materials");
     assert.ok(player.userData.animeOutlineCount >= 4, "main outfit and head silhouette should have ink contours");
