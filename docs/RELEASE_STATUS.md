@@ -1,3 +1,16 @@
+## 2026-12-02：旅人髮束穩定截面與端點封口（候選分支，尚未合併／發布）
+
+- 開發分支：`feature/tapered-anime-hair-locks-20261201`；本批開始時以 main `c42701c177371924e416dd4489c9753e52ca6a46` 為基底，當時 ahead 10／behind 0；今日更新後請以 GitHub 分支 HEAD 為準。
+- 實作 commit：`fcdd0ba62ec9f7e4e0973e817315bacddf3d4e58`。髮束截面改為投影前一截面方向的平行傳輸框架，降低彎曲及近垂直髮束的截面扭轉；根部與髮尾新增封口三角面，保留漸縮比例、UV、索引面、頂點法線及既有髮型 ID。
+- 新增近垂直彎曲路徑測試，檢查相鄰截面方向連續、端點封口索引、頂點有限值；既有長髮、短髮、雙馬尾、兜帽與 appearance JSON 相容性測試一併通過。
+- Actions #24（run ID `46797038724`）對實作 commit 成功：Node tests **100 passed／0 failed**；`node --check js/starry-3d.js`、Supabase Edge Function 語法檢查、首頁 import map JSON 與 inline JavaScript parse 均通過。這是 feature 分支 push 驗證，沒有 PR 或 production deploy job。
+- 真實 WebGL 正面／側面／背面、髮束與臉部穿插、陰影／材質、不同裝置及手機橫向 FPS 尚未人工驗收；此為程序化髮束網格結構改善，不宣稱已完成最終手遊角色資產。
+- 不新增 appearance JSON 欄位；不修改 Supabase schema／RLS／RPC／migration、正式玩家資料、星塵、服裝所有權或多人同步；不新增 NPC／假玩家。
+- 今日未建立 PR：main 的 `.github/workflows/pages.yml` 仍含 `pull_request` 觸發條件，PR 會啟動舊 production workflow（即使 deploy job 在 PR 事件中不符合條件）；PR #38 尚未合併，故避免觸發該 workflow。成果先保留於 feature 分支。
+- 發布安全仍待管理員審核：PR #38「將正式發布改為僅限使用者手動核准」仍 Open；main 的 AGENT.md 與發布文件仍有 owner main push 自動部署／例行自動合併舊規則。PR #38 已提出修正，但尚未進入 main。
+- 最近可確認的手動正式部署仍為 Actions #185（來源 SHA `549443d377c5db5e1ad9abb6f045bc90311eeec0`）；較新的 Actions #263（來源 SHA `c42701c177371924e416dd4489c9753e52ca6a46`）是 main push 觸發的成功部署，不是使用者手動核准的發布。公開網站 `release.json` 本輪未能讀回。
+- 本批沒有合併 PR、推送 main、觸發 production workflow、修改 Pages 設定、執行 Supabase migration、寫入正式資料、調整或花費星塵。
+
 ## 2026-12-01：旅人髮束漸縮曲面網格（候選分支，尚未合併／發布）
 
 - 開發分支：feature/tapered-anime-hair-locks-20261201，以 main c42701c177371924e416dd4489c9753e52ca6a46 建立。
