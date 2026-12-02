@@ -62,6 +62,7 @@ class MockVector3 {
   clone() { return new MockVector3(this.x,this.y,this.z); }
   set(x,y,z) { this.x=x; this.y=y; this.z=z; return this; }
   lengthSq() { return this.x*this.x+this.y*this.y+this.z*this.z; }
+  dot(vector) { return this.x*vector.x+this.y*vector.y+this.z*vector.z; }
   normalize() {
     const length=Math.sqrt(this.lengthSq());
     if(length>0){this.x/=length;this.y/=length;this.z/=length;}
@@ -166,8 +167,9 @@ function addMesh(parent, geometry, material, position, scale, cast = true, recei
 }
 
 const context = { THREE, makeMaterial, addMesh };
-vm.runInNewContext(`${hairGeometryHelper}\n${source.slice(start, end)}\nthis.buildPlayer = buildPlayer;`, context);
+vm.runInNewContext(`${hairGeometryHelper}\n${source.slice(start, end)}\nthis.buildPlayer = buildPlayer;\nthis.createTaperedHairLockGeometry = createTaperedHairLockGeometry;`, context);
 const buildPlayer = context.buildPlayer;
+const createTaperedHairLockGeometry = context.createTaperedHairLockGeometry;
 
 test("tailored robe builds four low-profile fabric folds that follow its sculpted profile",()=>{
   const scene=new MockGroup();
@@ -220,8 +222,13 @@ test("all existing hairstyle options build refined strands without changing appe
       );
       return geometry.userData.taperedHairLock &&
         geometry.userData.hairLockTipScale === 0.035 &&
-        geometry.attributes.position.count === 15 * 9 &&
-        geometry.index.length === 14 * 8 * 6 &&
+        geometry.userData.hairLockFrameMode === "parallel-transport" &&
+        geometry.userData.hairLockClosedEnds === true &&
+        geometry.attributes.position.count === 15 * 9 + 2 &&
+        geometry.index.length === 14 * 8 * 6 + 8 * 6 &&
+        geometry.index.includes(geometry.userData.hairLockBaseCapVertexIndex) &&
+        geometry.index.includes(geometry.userData.hairLockTipCapVertexIndex) &&
+        positions.every(Number.isFinite) &&
         geometry.normalsComputed &&
         radius(tip,end) < radius(first,start) * 0.05;
     }), `${hairStyle} tapered hair locks should have smooth, indexed geometry and a narrowed tip`);
@@ -236,6 +243,50 @@ test("all existing hairstyle options build refined strands without changing appe
   }
 });
 
+
+
+test("tapered hair locks keep a stable frame through near-vertical bends and close both ends",()=>{
+  const geometry=createTaperedHairLockGeometry(THREE,[
+    [0,0,0],[0,0,1],[0.2,1,1.9],[0.8,2,2.0],[1.1,3,1.3]
+  ],0.05,0.026,14,8);
+  const positions=geometry.attributes.position.array;
+  const ringSize=9;
+  const ringCount=15;
+  let previousSide=null;
+  let minimumAdjacentDot=1;
+  for(let ring=0;ring<ringCount;ring++){
+    const center=[0,0,0];
+    for(let j=0;j<8;j++){
+      const offset=(ring*ringSize+j)*3;
+      center[0]+=positions[offset]/8;
+      center[1]+=positions[offset+1]/8;
+      center[2]+=positions[offset+2]/8;
+    }
+    const first=ring*ringSize*3;
+    const side=[
+      positions[first]-center[0],
+      positions[first+1]-center[1],
+      positions[first+2]-center[2]
+    ];
+    const length=Math.hypot(...side);
+    assert.ok(length>0&&Number.isFinite(length),"each ring should have a finite cross-section");
+    const unit=side.map(value=>value/length);
+    if(previousSide){
+      const dot=unit[0]*previousSide[0]+unit[1]*previousSide[1]+unit[2]*previousSide[2];
+      minimumAdjacentDot=Math.min(minimumAdjacentDot,dot);
+    }
+    previousSide=unit;
+  }
+  assert.ok(minimumAdjacentDot>0.2,
+    "cross-section orientation should not abruptly roll between neighbouring rings");
+  assert.equal(geometry.userData.hairLockFrameMode,"parallel-transport");
+  assert.equal(geometry.userData.hairLockClosedEnds,true);
+  assert.equal(geometry.attributes.position.count,15*9+2);
+  assert.equal(geometry.index.length,14*8*6+8*6);
+  assert.ok(geometry.index.includes(geometry.userData.hairLockBaseCapVertexIndex));
+  assert.ok(geometry.index.includes(geometry.userData.hairLockTipCapVertexIndex));
+  assert.ok(positions.every(Number.isFinite),"all generated vertices should be finite");
+});
 
 test("five traveler types receive distinct sculpted face profiles without changing saved appearance keys", () => {
   const expectedShapes = new Map([

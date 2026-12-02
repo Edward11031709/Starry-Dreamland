@@ -3105,15 +3105,38 @@ function createTaperedHairLockGeometry(THREE,points,width=0.05,depth=0.026,segme
   const positions=[];
   const uvs=[];
   const indices=[];
-  const reference=new THREE.Vector3(0,0,1);
+  let previousSide=null;
+  let previousNormal=null;
   for(let i=0;i<=segments;i++){
     const t=i/segments;
     const center=curve.getPoint(t);
     const tangent=curve.getTangent(t).normalize();
-    const side=new THREE.Vector3().crossVectors(tangent,reference);
-    if(side.lengthSq()<1e-8)side.set(1,0,0);
+    let side=null;
+    if(previousSide){
+      // Project the previous frame onto the new tangent plane to minimise
+      // cross-section roll as a lock bends around the head.
+      side=previousSide.clone().addScaledVector(tangent,-previousSide.dot(tangent));
+      if(side.lengthSq()<1e-8&&previousNormal){
+        side=previousNormal.clone().addScaledVector(tangent,-previousNormal.dot(tangent));
+      }
+    }
+    if(!side||side.lengthSq()<1e-8){
+      // Pick an initial axis that is not parallel to the tangent. This also
+      // avoids the singularity of a fixed world-Z reference on near-vertical locks.
+      const reference=Math.abs(tangent.z)<0.9
+        ?new THREE.Vector3(0,0,1)
+        :new THREE.Vector3(0,1,0);
+      side=new THREE.Vector3().crossVectors(tangent,reference);
+    }
+    if(side.lengthSq()<1e-8){
+      side.set(1,0,0);
+      side.addScaledVector(tangent,-side.dot(tangent));
+    }
     side.normalize();
+    if(previousSide&&side.dot(previousSide)<0)side.set(-side.x,-side.y,-side.z);
     const normal=new THREE.Vector3().crossVectors(side,tangent).normalize();
+    previousSide=side.clone();
+    previousNormal=normal.clone();
     const taper=0.035+0.965*Math.pow(1-t,0.78);
     for(let j=0;j<=radialSegments;j++){
       const angle=(j/radialSegments)*Math.PI*2;
@@ -3129,6 +3152,22 @@ function createTaperedHairLockGeometry(THREE,points,width=0.05,depth=0.026,segme
       }
     }
   }
+  const ringSize=radialSegments+1;
+  const baseCapVertexIndex=positions.length/3;
+  const baseCenter=curve.getPoint(0);
+  positions.push(baseCenter.x,baseCenter.y,baseCenter.z);
+  uvs.push(0.5,0);
+  const tipCapVertexIndex=positions.length/3;
+  const tipCenter=curve.getPoint(1);
+  positions.push(tipCenter.x,tipCenter.y,tipCenter.z);
+  uvs.push(0.5,1);
+  const tipRingStart=segments*ringSize;
+  for(let j=0;j<radialSegments;j++){
+    // Cap both ends so the narrow tip is a true point rather than an open ring.
+    indices.push(baseCapVertexIndex,j,j+1);
+    const tipA=tipRingStart+j;
+    indices.push(tipA,tipCapVertexIndex,tipA+1);
+  }
   const geometry=new THREE.BufferGeometry();
   geometry.setAttribute("position",new THREE.Float32BufferAttribute(positions,3));
   geometry.setAttribute("uv",new THREE.Float32BufferAttribute(uvs,2));
@@ -3139,6 +3178,10 @@ function createTaperedHairLockGeometry(THREE,points,width=0.05,depth=0.026,segme
   geometry.userData.hairLockSegments=segments;
   geometry.userData.hairLockRadialSegments=radialSegments;
   geometry.userData.hairLockTipScale=0.035;
+  geometry.userData.hairLockFrameMode="parallel-transport";
+  geometry.userData.hairLockClosedEnds=true;
+  geometry.userData.hairLockBaseCapVertexIndex=baseCapVertexIndex;
+  geometry.userData.hairLockTipCapVertexIndex=tipCapVertexIndex;
   geometry.userData.hairLockStart=points[0].slice();
   geometry.userData.hairLockEnd=points[points.length-1].slice();
   return geometry;
