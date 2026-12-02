@@ -822,6 +822,45 @@ function applyPattern(material,kind,base,seam,accent,repeatX=3,repeatY=3){
   return material;
 }
 
+function applyInkWashFinish(material,baseTint="#24213d",pigment="#bca8cf"){
+  if(!material?.map?.image)return material;
+  const canvas=material.map.image;
+  const context=typeof canvas.getContext==="function"?canvas.getContext("2d"):null;
+  if(!context)return material;
+  const width=canvas.width||512,height=canvas.height||512;
+  if(!width||!height||width>2048||height>2048)return material;
+  const seed=n=>{
+    const value=Math.sin(n*127.1+19.19)*43758.5453;
+    return value-Math.floor(value);
+  };
+  context.save();
+  context.globalCompositeOperation="soft-light";
+  context.globalAlpha=0.2;
+  context.fillStyle=baseTint;
+  context.fillRect(0,0,width,height);
+  for(let i=0;i<176;i++){
+    const x=seed(i+31)*width;
+    const y=seed(i+521)*height;
+    const length=4+seed(i+911)*Math.min(38,width*0.075);
+    context.strokeStyle=pigment;
+    context.globalAlpha=0.035+seed(i+1171)*0.065;
+    context.lineWidth=Math.max(0.5,(Math.min(width,height)/512)*(0.55+seed(i+1601)*1.45));
+    context.beginPath();
+    context.moveTo(x,y);
+    context.quadraticCurveTo(
+      x+length*0.45,
+      y+(seed(i+1901)-0.5)*Math.min(7,height*0.014),
+      x+length,
+      y+(seed(i+2203)-0.5)*Math.min(10,height*0.02)
+    );
+    context.stroke();
+  }
+  context.restore();
+  // Re-upload the existing albedo canvas; keep its normal and roughness maps intact.
+  material.map.needsUpdate=true;
+  return material;
+}
+
 function createReflectionEnvironment(renderer,scene){
   const canvas=document.createElement("canvas");canvas.width=1024;canvas.height=512;
   const ctx=canvas.getContext("2d");
@@ -2339,6 +2378,13 @@ function buildEnvironment(scene) {
   applyPattern(materials.paving,"paving","#4a456b","rgba(22,18,48,0.34)","#ddc89b",2.8,2.8);
   applyPattern(materials.top,"stone","#373451","rgba(12,11,33,0.4)","#9c8cc6",2.5,2.5);
   applyPattern(materials.wood,"wood","#352940","rgba(16,10,24,0.44)","#c6a77d",1.8,5.2);
+  // A restrained ink-wash glaze adds painterly pigment without replacing PBR normal/roughness maps.
+  applyInkWashFinish(materials.wall,"#24213d","#c6b2d6");
+  applyInkWashFinish(materials.roof,"#17172f","#a99abb");
+  applyInkWashFinish(materials.road,"#1d2037","#9995ba");
+  applyInkWashFinish(materials.paving,"#25233c","#b7a6ce");
+  applyInkWashFinish(materials.top,"#24203a","#b1a2c8");
+  applyInkWashFinish(materials.wood,"#211a28","#c09a8e");
   // Metals need a balanced dielectric response in this lightweight scene (no HDR reflection probe).
   [materials.trim,materials.gold,materials.silver,materials.silverMetal].forEach((material,index)=>{
     material.metalness=[0.34,0.46,0.38,0.44][index];
