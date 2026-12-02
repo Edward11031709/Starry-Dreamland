@@ -1,42 +1,60 @@
 # 星夢樂園版本發布流程
 
-## 目標
-日常開發與正式公開分離。開發成果先留在 PR／開發分支，玩家只看到管理員明確核准並部署的版本。
+## 目標與每日節奏
 
-## 分支與環境
-- `main`：已通過檢查、等待管理員驗收的候選版本；合併 PR 本身不代表發布。
-- `dev/*`、`feature/*`：日常開發分支。
-- GitHub Pages：只由受保護的 `production` 環境部署；部署時產生 `release.json`，記錄實際公開的 commit SHA。
-- PR CI：執行語法與測試；不部署到公開 Pages。管理員中心會讀取 PR、歷史提交與 `release.json`，區分「公開版本」和「main 最新候選」。
+每日上午 10:00（Asia/Taipei）執行開發與發布檢查。每天有實質、低風險且通過完整 CI 的更新才發布；沒有值得發布的改動、測試失敗、衝突或風險未解決時，不建立空提交、不發布空版本。
 
-## 管理員發布步驟
-1. 在 PR 檢查變更、CI 與測試結果，並親自驗收預覽。
-2. 管理員明確核准後才合併至 `main`。
-3. 到 Actions 執行「發布星夢樂園到 GitHub Pages」，選擇 `main`，並勾選確認輸入。
-4. GitHub 的 `production` Environment 必須設定 Required reviewers（管理員本人），且只允許 `main` 分支部署。沒有完成這項設定前，不可把 workflow_dispatch 當成已受保護。
-5. 通過環境審核後才會更新公開網站。
+## 分支與正式環境
 
-## 舊版與回復
-- 每次正式發布記錄 commit SHA，建議同時建立版本 tag（例如 `release-YYYYMMDD-N`）。
-- 回復時選擇先前核准的 commit，建立回復 PR 或由管理員核准回復 commit，再經相同正式發布流程。
-- 程式版本回復不執行 Supabase migration rollback，不改動玩家帳號、星塵、服裝、遊戲紀錄或聊天資料。
+- `main`：目前已整合的正式候選程式碼；是否已對玩家公開，必須以成功的 Pages deploy run 與 `release.json` commit SHA 核對，不能只看 main HEAD。
+- `dev/*`、`feature/*`：日常開發分支。所有程式修改先從最新 main 建立分支，再透過 PR 回到 main；禁止直接提交 main。
+- PR 事件只執行語法與測試驗證，不直接部署公開網站。
+- `.github/workflows/pages.yml` 在 main push 時先執行 validate；只有事件 actor 是 Repository owner `Edward11031709` 且 validate 成功時，才會進入 Pages deploy。非 owner 的 main push 不會因這個條件發布。
+- workflow_dispatch 是 owner 的重新發布／緊急發布入口：必須選擇 `main`、由 `Edward11031709` 執行並設定 `confirm_release=true`。
+- 部署工作使用 GitHub `production` Environment 並產生 `release.json`。目前不能僅憑 workflow YAML 宣稱 Environment 已具備 Required reviewers 或分支限制；這些 GitHub Settings 必須另行實際核實。
 
-## 私有預覽與存取限制
-- PR CI 不部署 GitHub Pages，也不取得 Supabase service-role secrets。
-- 私有預覽使用 Supabase Private Storage bucket `sd-admin-previews`，搭配 `sd-admin-preview` Edge Function。只有登入後通過資料庫 `sd_is_admin()` 驗證的管理員才能取得 5 分鐘短效檔案 URL。
-- 在 main 上手動執行 workflow，設定 `publish_private_preview=true`、`preview_commit_sha=<完整 SHA>`、`confirm_release=false)，只會上傳私有預覽，不會部署公開網站。
-- 私有預覽上傳工作只讀取指定 commit 的靜態檔案，不執行候選 commit 的腳本；GitHub Actions service-role secret 只供 main 上的 owner 手動工作使用。
-- 管理中心可選擇頁內快速預覽或另開全螢幕測試分頁；獨立分頁使用整個瀏覽器可視區域，不再受管理中心卡片高度限制。兩者都以不含 `allow-same-origin` 的 sandbox iframe 開啟，不共享正式登入 session 或 localStorage。預覽以訪客模式運行，不測試需要正式雲端寫入的功能。
-- bucket、Edge Function、GitHub Actions secrets 尚未完成 owner 設定與部署前，管理中心會顯示設定錯誤，不會回退到公開預覽網址。
-- 詳細設定：`docs/ADMIN_PREVIEW_SETUP_zh-TW.md`。
+## 日常低風險自動發布
 
-## 管理中心操作入口
-- 管理員可在首頁管理中心選擇候選 PR，直接開啟 GitHub 差異／Review 頁，並從另一個按鈕開啟正式 Pages workflow。
-- 管理中心的錯誤回報可先保存在目前瀏覽器的本機紀錄；按「建立 GitHub 修正單」會開啟預填回報內容的 GitHub Issue 表單，仍須在 GitHub 提交後才成為共用修正單。
-- 目前公開前端沒有 GitHub 寫入憑證，因此不能在瀏覽器中直接核准 PR、合併或啟動 Workflow。要啟用真正的一鍵核准／發布，必須將限定 repository 權限的 GitHub Token 安全存放在 Supabase Edge Function Secrets；不可放入前端或 GitHub Pages 靜態檔案。
+使用者已授權每日自動發布下列低風險更新：既有模型的漸進式細節、非破壞性材質／貼圖與光影精修、一般 UI 小修、文件及普通 bug fix。
 
-## 發布前檢查
-- 自動檢查通過。
-- 管理員實際驗收桌機與手機版。
-- 確認沒有把尚未完成的功能標成已上線。
-- 確認 Supabase 相容性；未經另行批准不執行資料庫寫入。
+1. 從最新 main 建立 feature 分支，保持單一清楚的變更範圍。
+2. 執行 JavaScript／首頁 inline scripts／Supabase Edge Function（如有修改）語法檢查及 `node --test tests/*.test.mjs`。
+3. 建立 Ready for review（非 Draft）的 main PR，檢查 head SHA、CI、mergeable 狀態、授權及資料／效能風險。
+4. 僅當變更確屬上述低風險範圍、完整 CI 通過、無衝突且無未解決風險時，才可依使用者授權自動合併。
+5. 合併觸發 owner main push workflow；必須再確認同一 SHA 的 validate 與 deploy 都成功。部署失敗時不得宣稱上線，應保留上一個可用版本並回報。
+
+每日沒有實質改進或任何一項檢查不通過，就停止發布；不能為了維持每日頻率而硬湊版本。
+
+## 重大變更：先預覽、再批准
+
+下列事項不屬於每日低風險自動發布授權：
+
+- 整體園區畫風重製、主城堡／主地標／大型設施全面替換。
+- 角色本體、骨架或整套角色模型重製。
+- 鏡頭、移動、碰撞、手機操作或重要玩法規則改動。
+- 可能造成明顯載入、GPU、記憶體或手機 FPS 風險的變更。
+- 帳號、管理員權限、Supabase schema／RLS／RPC／migration、星塵、服裝所有權或正式玩家資料變更。
+
+這些工作先留在 feature PR，提供差異與可用的管理員私有預覽，等待使用者對該項重大候選明確批准後，才可合併及發布。CI 成功不等於真實 WebGL 美術、碰撞、手機操作或 FPS 已驗收。
+
+## 私有預覽與管理中心
+
+- 有設定完成時，使用管理中心與 Supabase Private Storage／`sd-admin-preview` Edge Function 提供短效、管理員授權的私有候選預覽。
+- 私有預覽不放在公開 GitHub Pages，不與正式網站共享登入 session／Cookie／localStorage。
+- 私有預覽以訪客隔離方式運行；不得用它宣稱正式登入、雲端寫入或多人同步已通過測試。
+- 不得將 GitHub 寫入 Token、Supabase service-role／secret key 放入前端、Repository 或公開 build。
+- 私有預覽設定細節見 `docs/ADMIN_PREVIEW_SETUP_zh-TW.md`。
+
+## 發布紀錄與回復
+
+- 每次重要正式發布記錄日期、PR、merge commit SHA、Actions run、validate／deploy 結果、實際發布 SHA 及上一個可回復版本。
+- `release.json` 是部署 artifact 內由 workflow 產生的公開版本識別；應在部署後核對其 commit 與 workflow 部署來源一致。若無法讀取 endpoint，必須如實標示未完成二次核對。
+- 回復時建立回復 PR，驗證後再依 owner main push 條件部署；程式碼回復不等於資料庫回滾。
+- 嚴禁回滾／重設玩家帳號、星塵、服裝所有權、遊戲紀錄、聊天或探索資料；不得未經批准執行 migration／DDL／RLS／RPC。
+
+## 發布前後檢查
+
+- PR 事件 validate 成功，合併後 main push 的 validate 與 deploy 同一筆 run 都成功。
+- 確認部署來源 SHA 與公開 `release.json` 一致；若 endpoint 不可讀，明確記錄限制。
+- 桌機與手機橫向 WebGL 實際視覺、操作、碰撞及 FPS 需另行驗收；語法與結構測試不能代替實機驗收。
+- 更新 `docs/RELEASE_STATUS.md`，區分已合併、已部署、尚待人工視覺驗收及未完成項目。
