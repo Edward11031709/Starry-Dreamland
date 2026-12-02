@@ -1,3 +1,17 @@
+# 星夢樂園版本與發布狀態
+
+## 2026-12-02：舊版園區手繪墨洗材質已發布
+
+- PR #39「精修舊版園區手繪墨洗材質」：https://github.com/Edward11031709/Starry-Dreamland/pull/39；分支 `feature/ink-wash-material-pass-20261202`。
+- PR 驗證 Actions run #46905117210（run ID `46905117210`）：validate 成功；Node tests、JavaScript 語法與首頁 inline scripts 檢查均通過。
+- Squash merge commit：`691a0a1df7c91fd607ba9fabd448da5a5f2fa734`；上一個可回復 main SHA：`c42701c177371924e416dd4489c9753e52ca6a46`。
+- 正式 Pages Actions run #46905214343（run ID `46905214343`，2026-12-02 22:39–22:40 Asia/Taipei）：由 owner `Edward11031709` 觸發；validate 與「發布正式網站」deploy job 均成功，來源 SHA 為 `691a0a1df7c91fd607ba9fabd448da5a5f2fa734`。
+- 本次只在既有牆面、屋瓦、道路、鋪面、建築頂面與木材的 albedo canvas 原位疊加低對比手繪墨洗筆觸；保留既有 PBR normal／roughness maps，不更動幾何、碰撞、鏡頭、玩法、帳號、Supabase 或玩家資料。
+- workflow 已在部署 artifact 中產生 `release.json`；目前工具連線無法直接讀取公開 GitHub Pages endpoint，因此公開檔案的獨立二次讀取尚未確認。以該 run 的 deploy job success 與 head SHA 作為本次部署成功證據，不虛稱已完成 endpoint 二次核對。
+- **尚待人工視覺驗收：** 未在真實瀏覽器取得桌機／手機橫向 WebGL 截圖，也未測量 FPS；本次 CI 不代表最終美術已完成。
+- PR #36「月見神域／和風動漫旅人」仍是重大整體場景與角色候選，與最新 main 有衝突（dirty），未合併、未發布。PR #38「僅手動核准正式發布」已關閉、未合併，避免與使用者最新每日低風險自動發布授權衝突。
+
+---
 ## 2026-11-30：舊 PR #27 獨立禮服摺線移植
 
 - PR #27 分支與 main 分歧（ahead 7／behind 59），未直接合併。
