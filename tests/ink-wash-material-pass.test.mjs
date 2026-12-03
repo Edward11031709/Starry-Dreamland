@@ -28,3 +28,13 @@ test("the main park applies the pigment glaze to all six existing architectural 
   }
   assert.ok(environment.indexOf('applyInkWashFinish(materials.wall')>environment.indexOf('applyPattern(materials.wall'));
 });
+
+
+test("ink-wash brush marks vary direction deterministically instead of repeating horizontal strokes",()=>{
+  const finish=section("function applyInkWashFinish(","function createReflectionEnvironment(");
+  assert.match(finish,/const angle=\(seed\(i\+2503\)-0\.5\)\*0\.92/);
+  assert.match(finish,/const dx=Math\.cos\(angle\)\*length/);
+  assert.match(finish,/const dy=Math\.sin\(angle\)\*length/);
+  assert.match(finish,/seed\(i\+1901\)/);
+  assert.match(finish,/context\.quadraticCurveTo/);
+});
