@@ -6,7 +6,10 @@
 - 將既有 albedo 墨洗筆觸由單一近水平走向改為可重現的輕微方向變化，保留原有 soft-light 混色、筆觸數量、透明度範圍、PBR normal／roughness 通道與材質套用範圍。
 - 未新增 CanvasTexture、bump map、即時燈光或外部資產；不更動幾何、碰撞、移動、鏡頭、設施互動、玩法、帳號、Supabase 或玩家資料。
 - 新增回歸斷言檢查方向由固定 seed 決定，避免每次載入產生不一致的材質外觀。
-- CI／PR／部署狀態待本次候選執行後補記；真實 WebGL 視覺及手機 FPS 尚未驗收。
+- PR #41 已 Ready for review 並合併；PR Actions run #47023600953 成功（validate 成功、正式部署 job skipped）。Squash merge commit：`84c678beea460cad189f3ead94920f6f2ea7bcb1`。
+- 正式 Pages Actions run #269（run ID `47023650750`）由 owner `Edward11031709` 的 main push 觸發；validate 與「發布正式網站」deploy job 均成功，部署來源 SHA：`84c678beea460cad189f3ead94920f6f2ea7bcb1`。已產生 `github-pages` artifact（artifact ID `15680930349`）。
+- 公開 `release.json` endpoint 本次仍無法由目前連線讀取，故以相同 SHA 的 validate／deploy 成功及 Pages artifact 作為部署證據；不宣稱已完成 endpoint 二次讀取。
+- 真實 WebGL 桌機／手機橫向視覺及 FPS 尚未驗收。
 
 ---
 # 星夢樂園版本與發布狀態
