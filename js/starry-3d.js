@@ -842,16 +842,22 @@ function applyInkWashFinish(material,baseTint="#24213d",pigment="#bca8cf"){
     const x=seed(i+31)*width;
     const y=seed(i+521)*height;
     const length=4+seed(i+911)*Math.min(38,width*0.075);
+    // Slightly varied brush direction breaks the repeated horizontal-stripe look
+    // while keeping the pigment pass deterministic and cheap to reproduce.
+    const angle=(seed(i+2503)-0.5)*0.92;
+    const dx=Math.cos(angle)*length;
+    const dy=Math.sin(angle)*length;
+    const bend=(seed(i+1901)-0.5)*Math.min(7,height*0.014);
     context.strokeStyle=pigment;
     context.globalAlpha=0.035+seed(i+1171)*0.065;
     context.lineWidth=Math.max(0.5,(Math.min(width,height)/512)*(0.55+seed(i+1601)*1.45));
     context.beginPath();
     context.moveTo(x,y);
     context.quadraticCurveTo(
-      x+length*0.45,
-      y+(seed(i+1901)-0.5)*Math.min(7,height*0.014),
-      x+length,
-      y+(seed(i+2203)-0.5)*Math.min(10,height*0.02)
+      x+dx*0.45-bend*Math.sin(angle),
+      y+dy*0.45+bend*Math.cos(angle),
+      x+dx,
+      y+dy+(seed(i+2203)-0.5)*Math.min(5,height*0.01)
     );
     context.stroke();
   }
