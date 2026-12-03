@@ -1,5 +1,16 @@
 # 星夢樂園版本與發布狀態
 
+## 2026-12-03：舊版園區墨洗筆觸方向變化（低風險候選）
+
+- 基準：main @ `1d7cf5c0db82fba0ed7ba1b14bb1407108247789`；分支 `feature/ink-wash-directional-brush-20261203`。
+- 將既有 albedo 墨洗筆觸由單一近水平走向改為可重現的輕微方向變化，保留原有 soft-light 混色、筆觸數量、透明度範圍、PBR normal／roughness 通道與材質套用範圍。
+- 未新增 CanvasTexture、bump map、即時燈光或外部資產；不更動幾何、碰撞、移動、鏡頭、設施互動、玩法、帳號、Supabase 或玩家資料。
+- 新增回歸斷言檢查方向由固定 seed 決定，避免每次載入產生不一致的材質外觀。
+- CI／PR／部署狀態待本次候選執行後補記；真實 WebGL 視覺及手機 FPS 尚未驗收。
+
+---
+# 星夢樂園版本與發布狀態
+
 ## 2026-12-02：舊版園區手繪墨洗材質已發布
 
 - PR #39「精修舊版園區手繪墨洗材質」：https://github.com/Edward11031709/Starry-Dreamland/pull/39；分支 `feature/ink-wash-material-pass-20261202`。
