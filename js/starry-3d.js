@@ -1074,6 +1074,43 @@ function makeWindow(parent, x, y, z, width, height, material) {
   return [frame, innerRim, glass];
 }
 
+function buildTowerSpireProfile(radius,roofHeight){
+ const controls=[
+  [0,1.28],[0.08,1.22],[0.20,1.05],[0.36,0.86],[0.54,0.64],
+  [0.72,0.43],[0.88,0.25],[0.97,0.11],[1,0]
+ ];
+ const profile=[];
+ for(let segment=0;segment<controls.length-1;segment++){
+  const [y0,r0]=controls[segment],[y1,r1]=controls[segment+1];
+  const span=y1-y0,secant=(r1-r0)/span;
+  const slope0=segment===0?secant:
+   (controls[segment+1][1]-controls[segment-1][1])/
+   (controls[segment+1][0]-controls[segment-1][0]);
+  const slope1=segment===controls.length-2?secant:
+   (controls[segment+2][1]-controls[segment][1])/
+   (controls[segment+2][0]-controls[segment][0]);
+  for(let step=segment===0?0:1;step<=4;step++){
+   const t=step/4,t2=t*t,t3=t2*t;
+   const h00=2*t3-3*t2+1,h10=t3-2*t2+t,h01=-2*t3+3*t2,h11=t3-t2;
+   const y=y0+span*t;
+   const radial=h00*r0+h10*span*slope0+h01*r1+h11*span*slope1;
+   profile.push(new THREE.Vector2(radius*Math.max(0,radial),roofHeight*y));
+  }
+ }
+ return profile;
+}
+
+function sampleTowerSpireRadius(profile,y){
+ for(let i=1;i<profile.length;i++){
+  const a=profile[i-1],b=profile[i];
+  if(y<=b.y){
+   const t=(y-a.y)/(b.y-a.y);
+   return a.x+(b.x-a.x)*t;
+  }
+ }
+ return profile[profile.length-1].x;
+}
+
 function addTower(parent,x,z,baseY,height,radius,materials,detail=true){
  const group=new THREE.Group();group.position.set(x,baseY,z);parent.add(group);
  addMesh(group,new THREE.CylinderGeometry(radius*1.38,radius*1.48,0.36,24),materials.darkStone,[0,0.18,0]);
@@ -1102,28 +1139,24 @@ function addTower(parent,x,z,baseY,height,radius,materials,detail=true){
  }
  const roofHeight=Math.max(0.72,Math.min(height*0.3,radius*1.05));
  addMesh(group,new THREE.CylinderGeometry(radius*1.12,radius*1.28,0.18,24),materials.trim,[0,height+0.56,0]);
- const spireProfile=[
-  new THREE.Vector2(0,0),new THREE.Vector2(radius*1.25,0),
-  new THREE.Vector2(radius*1.16,roofHeight*0.10),new THREE.Vector2(radius*0.94,roofHeight*0.22),
-  new THREE.Vector2(radius*0.72,roofHeight*0.48),new THREE.Vector2(radius*0.48,roofHeight*0.73),
-  new THREE.Vector2(radius*0.24,roofHeight*0.92),new THREE.Vector2(0,roofHeight)
- ];
- addMesh(group,new THREE.LatheGeometry(spireProfile,32),materials.roof,[0,height+0.64,0],null,true,true);
+ const spireProfile=buildTowerSpireProfile(radius,roofHeight);
+ addMesh(group,new THREE.LatheGeometry(spireProfile,48),materials.roof,[0,height+0.64,0],null,true,true);
+ // Eight narrow ribs follow the shaped roof contour instead of bridging it with straight chords.
  for(let rib=0;rib<8;rib++){
   const angle=rib/8*Math.PI*2;
-  const points=[
-   new THREE.Vector3(Math.cos(angle)*radius*1.12,0.07,Math.sin(angle)*radius*1.12),
-   new THREE.Vector3(Math.cos(angle)*radius*0.98,roofHeight*0.22,Math.sin(angle)*radius*0.98),
-   new THREE.Vector3(Math.cos(angle)*radius*0.7,roofHeight*0.49,Math.sin(angle)*radius*0.7),
-   new THREE.Vector3(Math.cos(angle)*radius*0.42,roofHeight*0.75,Math.sin(angle)*radius*0.42),
-   new THREE.Vector3(Math.cos(angle)*radius*0.08,roofHeight*0.98,Math.sin(angle)*radius*0.08)
-  ];
-  addMesh(group,new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points),28,0.018,6,false),
+  const ribFractions=[0.07,0.22,0.46,0.70,0.94];
+  const points=ribFractions.map(fraction=>{
+   const rr=sampleTowerSpireRadius(spireProfile,roofHeight*fraction);
+   return new THREE.Vector3(Math.cos(angle)*rr,roofHeight*fraction,Math.sin(angle)*rr);
+  });
+  addMesh(group,new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points),32,0.018,6,false),
    rib%2?materials.gold:materials.trim,[0,height+0.64,0],null,false,false);
  }
- [0.2,0.52,0.8].forEach((fraction,index)=>{
-  const ringRadius=radius*(1.1-fraction*0.78);
-  const band=addMesh(group,new THREE.TorusGeometry(ringRadius,0.022,6,40),index===1?materials.gold:materials.silverMetal,
+ // Delicate eave collars emphasize the ogee shoulder and upper taper without adding lights.
+ [0.08,0.36,0.68,0.90].forEach((fraction,index)=>{
+  const ringRadius=sampleTowerSpireRadius(spireProfile,roofHeight*fraction);
+  const band=addMesh(group,new THREE.TorusGeometry(ringRadius,0.021,6,48),
+    index===1||index===3?materials.gold:materials.silverMetal,
     [0,height+0.64+roofHeight*fraction,0],null,false,false);
   band.rotation.x=Math.PI/2;
  });
