@@ -1,3 +1,17 @@
+## 2026-12-04：星夢城堡塔尖曲面收束已發布
+
+- 基準 main：`809835f9214510d7f6bcb29f32ab892b43bb6e6a`；PR #44「精修星夢城堡塔尖的曲面收束與屋脊輪廓」已 squash merge。
+- PR #44 head：`298eb56203864f41c1c2b278c644306831a4a2db`；merge commit／發布程式 SHA：`fbbd2e9f217680eb979bdccb7f83791b4cb53ffa`。
+- PR 驗證 Actions #273（run ID `47254066049`）及 #274（run ID `47254100868`）成功；validate job 全綠、PR deploy job skipped。PR #43 是同一候選的首次 CI 快照，因舊 castle-visual test 固定期待 Lathe 32 segments／舊 Torus 規格而失敗；已更新斷言、關閉失敗快照並以 PR #44 重跑，沒有遺失候選修改。
+- main push Pages Actions #275（run ID `47254127002`）同一 SHA 的 validate 與 deploy 均成功；owner `Edward11031709` 執行，正式 Pages artifact ID `15801848287`（SHA-256 `2b9568c8b86951626746fa6fa80d46cb36131310af0e911a977f0cd78776a4cc`）。
+- 已發布的改動：尖塔 ogee profile 由 9 個控制節點平滑取樣成 33 個 Lathe profile 點；八道屋脊肋線沿 profile 取樣；四道細環依實際曲面半徑定位。未更動城堡 root、塔身／地點、碰撞、移動、鏡頭、設施互動、玩法、帳號、Supabase 或玩家資料／星塵。
+- 新增 `tests/castle-spire-ogee-profile.test.mjs`，並同步既有 `park-visual-overhaul.test.mjs` 的 Lathe radial segments／Torus ring 斷言；Release Status 與 3D Roadmap 已更新。
+- 沒有外部模型／貼圖資產；沒有修改 AGENT.md（本次不涉及流程規範變更）。
+- **視覺驗收界線：** Actions 的 Node／語法／結構回歸成功；沒有真實 WebGL 截圖、桌機／手機 FPS 或碰撞實機測量，故僅能確認程式部署成功，不能宣稱美術已通過真人視覺驗收。
+- 公開 Pages `release.json` endpoint 仍無法由本次 GitHub connector／web 讀取工具取得；部署 SHA 以成功 deploy job 的 `pages_build_version`、run head SHA 及 artifact 關聯核對，endpoint 二次讀取未完成。
+
+---
+
 ## 2026-12-04：星夢城堡塔尖曲面收束（候選，低風險輪廓細修）
 
 - 基準：main @ `809835f9214510d7f6bcb29f32ab892b43bb6e6a`；分支 `feature/castle-spire-ogee-profile-20261204`。
