@@ -15,6 +15,8 @@ function section(startMarker, endMarker) {
 test("tower silhouettes use a sculpted lathed spire with carved ribs and bands", () => {
   const tower = section("function addTower(", "function addCrystal(");
   assert.match(tower, /new THREE\.LatheGeometry\(spireProfile,48\)/);
+  assert.match(tower, /buildTowerShaftProfile\\(radius,height\\)/);
+  assert.match(tower, /new THREE\\.LatheGeometry\\(shaftProfile,32\\)/);
   assert.match(tower, /new THREE\.TubeGeometry\(new THREE\.CatmullRomCurve3\(points\)/);
   assert.match(tower, /for\(let rib=0;rib<8;rib\+\+\)/);
   assert.match(tower, /new THREE\.TorusGeometry\(ringRadius,0\.021,6,48\)/);
