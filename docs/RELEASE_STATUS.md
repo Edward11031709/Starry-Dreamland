@@ -1,3 +1,14 @@
+## 2026-12-05：塔樓石造軸身微曲率（候選，尚未發布）
+
+- 基準 main／公開版：`5ac8509522e7b0feab19cc93dae9f35b73356ace`（2026-12-04 release artifact 所記錄 SHA）；分支 `feature/tower-shaft-entasis-20261205`。
+- 將既有塔樓直線截錐 shaft 改為共享 25 點 Lathe profile：底部保留原半徑、下段僅 1.5% 微幅 entasis、向頂部平滑收束至原有 0.86 倍半徑。外塔與入口側塔共用同一 helper；不改塔高、位置、footprint、碰撞、移動、鏡頭或互動。
+- 新增 `tests/tower-shaft-entasis.test.mjs`，檢查四組尺度的 profile 端點、半徑界限、有限值與高度排序；更新 park visual overhaul 結構斷言，確認 shaft 使用 LatheGeometry。
+- 未使用外部素材；不變更 Supabase、帳號、玩家資料、星塵、服裝所有權或玩法。
+- 程式與測試已提交候選分支；PR／CI／合併／正式部署尚待完成。未取得 WebGL screenshot、手機 FPS／碰撞實機證據，不宣稱視覺驗收。
+- AGENT.md 不需實質修訂；此項屬低風險既有塔樓形體細修。
+
+---
+
 ## 2026-12-04：星夢城堡塔尖曲面收束已發布
 
 - 基準 main：`809835f9214510d7f6bcb29f32ab892b43bb6e6a`；PR #44「精修星夢城堡塔尖的曲面收束與屋脊輪廓」已 squash merge。
