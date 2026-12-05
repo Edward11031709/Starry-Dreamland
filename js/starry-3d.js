@@ -1132,7 +1132,8 @@ function addTower(parent,x,z,baseY,height,radius,materials,detail=true){
  const group=new THREE.Group();group.position.set(x,baseY,z);parent.add(group);
  addMesh(group,new THREE.CylinderGeometry(radius*1.38,radius*1.48,0.36,24),materials.darkStone,[0,0.18,0]);
  addMesh(group,new THREE.CylinderGeometry(radius*1.13,radius*1.22,0.13,24),materials.gold,[0,0.42,0]);
- const shaftProfile=buildTowerShaftProfile(radius,height);\n addMesh(group,new THREE.LatheGeometry(shaftProfile,32),materials.wall,[0,height/2+0.48,0]);
+ const shaftProfile=buildTowerShaftProfile(radius,height);
+ addMesh(group,new THREE.LatheGeometry(shaftProfile,32),materials.wall,[0,height/2+0.48,0]);
  // Vertical stone ribs and recessed lancet windows make the shaft read as crafted masonry.
  for(let rib=0;rib<12;rib++){
   const angle=rib/12*Math.PI*2,rr=radius*0.865;
