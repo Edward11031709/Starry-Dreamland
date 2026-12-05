@@ -1,3 +1,16 @@
+## 2026-12-05：學習秘境知識闖關（候選）
+
+- 基準 main／公開程式 SHA：`5450cac1ebf890f588af9f89f2dd6c00b10054bb`；分支 `feature/learning-arcade-import-20261205`。
+- 新增獨立 `learning-zone.html` 學習秘境入口，提供知識題庫匯入、領域分類、可調回合數、生命值、連擊、答後解析及本機結算。
+- `js/learning-deck.js` 支援 JSON、CSV（quoted commas）、Markdown／純文字 Q/A；題目答案由使用者提供，不冒稱 AI 自動生成或專業驗證。匯入內容以 textContent 呈現。
+- 題庫僅存 localStorage 並可 JSON 匯出；不傳雲端、不寫 Supabase、不進排行榜、不發星塵。
+- 首頁導覽加入「學習秘境」連結；不改既有 3D 移動、碰撞、設施、帳號或多人功能。
+- 新增 parser 單元測試及頁面回歸測試；待 PR CI 執行後更新候選／發布狀態。
+- AGENT.md 不需修訂：此為隔離式低風險前端功能，沿用本機資料與無假玩家規範。
+- 視覺／File API／localStorage 桌機及手機實機驗收尚待完成；Node 測試不取代瀏覽器實測。
+
+---
+
 ## 2026-12-05：塔樓石造軸身微曲率已正式發布
 
 - 基準 main／公開版：`5ac8509522e7b0feab19cc93dae9f35b73356ace`；低風險 PR #46 已 squash merge。前一修訂 PR #45 因 CI 快照錯誤關閉（未合併）。
