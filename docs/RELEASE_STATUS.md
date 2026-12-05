@@ -1,15 +1,15 @@
-## 2026-12-05：學習秘境知識闖關（候選）
+## 2026-12-05：學習秘境知識闖關（已正式發布）
 
-- 基準 main／公開程式 SHA：`5450cac1ebf890f588af9f89f2dd6c00b10054bb`；分支 `feature/learning-arcade-import-20261205`。
-- 新增獨立 `learning-zone.html` 學習秘境入口，提供知識題庫匯入、領域分類、可調回合數、生命值、連擊、答後解析及本機結算。
-- `js/learning-deck.js` 支援 JSON、CSV（quoted commas）、Markdown／純文字 Q/A；題目答案由使用者提供，不冒稱 AI 自動生成或專業驗證。匯入內容以 textContent 呈現。
-- 題庫僅存 localStorage 並可 JSON 匯出；不傳雲端、不寫 Supabase、不進排行榜、不發星塵。
-- 首頁導覽加入「學習秘境」連結；不改既有 3D 移動、碰撞、設施、帳號或多人功能。
-- 新增 parser 單元測試及頁面回歸測試；待 PR CI 執行後更新候選／發布狀態。
-- AGENT.md 不需修訂：此為隔離式低風險前端功能，沿用本機資料與無假玩家規範。
-- 視覺／File API／localStorage 桌機及手機實機驗收尚待完成；Node 測試不取代瀏覽器實測。
+- 基準公開 main：`5450cac1ebf890f588af9f89f2dd6c00b10054bb`；開發分支 `feature/learning-arcade-import-20261205`。
+- PR #48 已 Ready for review、base=main、無落後 main、mergeable=true；合併前核對 HEAD `a5b1c379f257d685a801d9a11d0015d3cc527de3`，使用 expected-head SHA squash merge。
+- PR #48 merge commit：`7de665180688fd029ff5af5efb23089be9194dd4`。PR validate run #288（run ID `47470103788`）成功，deploy job 正確 skipped。
+- Owner main push Pages run #289（run ID `47470140171`）validate 與 deploy 均成功；Pages artifact ID `15911370910`，SHA-256 `0523e9a3ed6720cbf78127e1cdcf3361ac0862bda85f695437fd27ac80707e6b`。
+- 已下載正式 Pages artifact，確認內含 `learning-zone.html`、`js/learning-deck.js`、新增測試與首頁入口，artifact `release.json` 記錄 commit `7de665180688fd029ff5af5efb23089be9194dd4`、published_at `2026-12-05T02:53:36Z`、ref `main`。
+- 新增本機 JSON／CSV／Markdown Q&A 匯入、欄位正規化、去重、領域篩選、遊戲回合、生命／連擊／解答回饋及 JSON 匯出；題庫以 localStorage 保存，不上傳、不寫 Supabase、不入公開排行、不發星塵。
+- 從 Pages artifact 解包後補回 workflow 定義供完整 Node 測試執行：`node --check js/starry-3d.js`、`node --check js/learning-deck.js)、`node --test tests/*.test.mjs`，結果 **110 passed／0 failed**。GitHub Actions validate 同樣成功。
+- 無新增外部素材／依賴；未更動既有園區移動、碰撞、設施、帳號、多人同步、Supabase 或玩家資料。AGENT.md 不需修訂。
+- **驗收限制：** 尚未取得真實瀏覽器 File API／localStorage、桌機與手機觸控的人工畫面測試；Node 與 CI 不代表實機視覺驗收完成。
 
----
 
 ## 2026-12-05：塔樓石造軸身微曲率已正式發布
 
