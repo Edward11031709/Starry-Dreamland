@@ -1,8 +1,10 @@
 const clean = value => String(value ?? "").trim();
 
 function normalizeQuestion(raw) {
-  const question = clean(raw.question ?? raw.q ?? raw.prompt ?? raw.題目 ?? raw.問題);
-  const answerValue = raw.answer ?? raw.a ?? raw.correctAnswer ?? raw.correct ?? raw.答案;
+  const term = clean(raw.term ?? raw.concept ?? raw.術語 ?? raw.概念);
+  const definition = clean(raw.definition ?? raw.定義 ?? raw.description ?? raw.描述);
+  const question = clean(raw.question ?? raw.q ?? raw.prompt ?? raw.題目 ?? raw.問題) || (term ? "「"+term+"」的正確定義是？" : "");
+  const answerValue = raw.answer ?? raw.a ?? raw.correctAnswer ?? raw.correct ?? raw.答案 ?? definition;
   const rawOptions = Array.isArray(raw.options) ? raw.options : Array.isArray(raw.選項) ? raw.選項 : [];
   const options = rawOptions.map(v => clean(typeof v === "object" && v !== null ? v.text ?? v.label ?? v.value : v)).filter(Boolean);
   const correctIndexRaw = Number(raw.correctIndex ?? raw.correct_index ?? raw.answerIndex);
@@ -36,7 +38,7 @@ function parseCsv(text) {
   row.push(cell);if(row.some(v=>clean(v)))rows.push(row);
   if(!rows.length)return [];
   const headers=rows.shift().map(h=>clean(h).toLowerCase());
-  const aliases={q:"question",題目:"question",問題:"question",a:"answer",答案:"answer",說明:"explanation",分類:"category",領域:"category",難度:"difficulty",選項:"options"};
+  const aliases={q:"question",題目:"question",問題:"question",a:"answer",答案:"answer",說明:"explanation",分類:"category",領域:"category",難度:"difficulty",選項:"options",術語:"term",概念:"concept",定義:"definition",描述:"description"};
   const keys=headers.map(h=>aliases[h]||h);
   return rows.map(values=>Object.fromEntries(keys.map((key,i)=>[key, key==="options"?clean(values[i]).split("|").map(clean).filter(Boolean):clean(values[i]) ])));
 }
@@ -46,15 +48,20 @@ function parseMarkdown(text) {
   const flush=()=>{if(current)records.push(current);current=null};
   for(const line of text.split(/\r?\n/)){
     const m=line.match(/^\s*(?:[-*]\s*)?(Q|題目|問題|A|答案|E|說明|分類|領域|難度)\s*[:：]\s*(.*)$/i);
-    if(!m)continue;
-    const key=m[1].toLowerCase();
-    if(["q","題目","問題"].includes(key)){flush();current={question:m[2]};}
-    else if(current){
-      if(["a","答案"].includes(key))current.answer=m[2];
-      else if(["e","說明"].includes(key))current.explanation=m[2];
-      else if(["分類","領域"].includes(key))current.category=m[2];
-      else if(key==="難度")current.difficulty=m[2];
+    if(m){
+      const key=m[1].toLowerCase();
+      if(["q","題目","問題"].includes(key)){flush();current={question:m[2]};}
+      else if(current){
+        if(["a","答案"].includes(key))current.answer=m[2];
+        else if(["e","說明"].includes(key))current.explanation=m[2];
+        else if(["分類","領域"].includes(key))current.category=m[2];
+        else if(key==="難度")current.difficulty=m[2];
+      }
+      continue;
     }
+    if(current)continue;
+    const fact=line.match(/^\s*(?:[-*]\s*)?([^:：]{2,80})[:：]\s*(.{4,})\s*$/);
+    if(fact&&!/^(分類|領域|難度|說明|Q|A|E|題目|問題|答案)$/i.test(fact[1].trim()))records.push({term:fact[1].trim(),definition:fact[2].trim()});
   }
   flush();return records;
 }
