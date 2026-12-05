@@ -3,12 +3,12 @@ const clean = value => String(value ?? "").trim();
 function normalizeQuestion(raw) {
   const question = clean(raw.question ?? raw.q ?? raw.prompt ?? raw.題目 ?? raw.問題);
   const answerValue = raw.answer ?? raw.a ?? raw.correctAnswer ?? raw.correct ?? raw.答案;
-  const answer = clean(typeof answerValue === "object" && answerValue !== null ? answerValue.text ?? answerValue.value : answerValue);
-  if (!question || !answer) return null;
   const rawOptions = Array.isArray(raw.options) ? raw.options : Array.isArray(raw.選項) ? raw.選項 : [];
   const options = rawOptions.map(v => clean(typeof v === "object" && v !== null ? v.text ?? v.label ?? v.value : v)).filter(Boolean);
   const correctIndexRaw = Number(raw.correctIndex ?? raw.correct_index ?? raw.answerIndex);
   const correctFromOptions = Number.isInteger(correctIndexRaw) && correctIndexRaw >= 0 && correctIndexRaw < options.length ? options[correctIndexRaw] : "";
+  const answer = clean(typeof answerValue === "object" && answerValue !== null ? answerValue.text ?? answerValue.value : answerValue) || correctFromOptions;
+  if (!question || !answer) return null;
   const finalOptions = [...new Set(options)];
   if (finalOptions.length && !finalOptions.includes(answer) && !correctFromOptions) return null;
   const finalAnswer = correctFromOptions || answer;
