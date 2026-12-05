@@ -1111,11 +1111,28 @@ function sampleTowerSpireRadius(profile,y){
  return profile[profile.length-1].x;
 }
 
+function buildTowerShaftProfile(radius,height){
+ const controls=[
+  [radius,0],[radius*1.015,0.08],[radius*1.01,0.20],
+  [radius,0.38],[radius*0.975,0.60],[radius*0.925,0.82],[radius*0.86,1]
+ ];
+ const profile=[];
+ for(let i=0;i<controls.length-1;i++){
+  const a=controls[i],b=controls[i+1];
+  for(let step=0;step<4;step++){
+   const t=step/4,s=t*t*(3-2*t);
+   profile.push(new THREE.Vector2(a[0]+(b[0]-a[0])*s,height*(a[1]+(b[1]-a[1])*t)));
+  }
+ }
+ const last=controls[controls.length-1];
+ profile.push(new THREE.Vector2(last[0],height*last[1]));
+ return profile;
+}
 function addTower(parent,x,z,baseY,height,radius,materials,detail=true){
  const group=new THREE.Group();group.position.set(x,baseY,z);parent.add(group);
  addMesh(group,new THREE.CylinderGeometry(radius*1.38,radius*1.48,0.36,24),materials.darkStone,[0,0.18,0]);
  addMesh(group,new THREE.CylinderGeometry(radius*1.13,radius*1.22,0.13,24),materials.gold,[0,0.42,0]);
- addMesh(group,new THREE.CylinderGeometry(radius*0.86,radius,height,32,3),materials.wall,[0,height/2+0.48,0]);
+ const shaftProfile=buildTowerShaftProfile(radius,height);\n addMesh(group,new THREE.LatheGeometry(shaftProfile,32),materials.wall,[0,height/2+0.48,0]);
  // Vertical stone ribs and recessed lancet windows make the shaft read as crafted masonry.
  for(let rib=0;rib<12;rib++){
   const angle=rib/12*Math.PI*2,rr=radius*0.865;
