@@ -1,13 +1,15 @@
-## 2026-12-05：塔樓石造軸身微曲率（候選，尚未發布）
+## 2026-12-05：塔樓石造軸身微曲率已正式發布
 
-- 基準 main／公開版：`5ac8509522e7b0feab19cc93dae9f35b73356ace`（2026-12-04 release artifact 所記錄 SHA）；分支 `feature/tower-shaft-entasis-20261205`。
-- 將既有塔樓直線截錐 shaft 改為共享 25 點 Lathe profile：底部保留原半徑、下段僅 1.5% 微幅 entasis、向頂部平滑收束至原有 0.86 倍半徑。外塔與入口側塔共用同一 helper；不改塔高、位置、footprint、碰撞、移動、鏡頭或互動。
-- 新增 `tests/tower-shaft-entasis.test.mjs`，檢查四組尺度的 profile 端點、半徑界限、有限值與高度排序；更新 park visual overhaul 結構斷言，確認 shaft 使用 LatheGeometry。
-- 未使用外部素材；不變更 Supabase、帳號、玩家資料、星塵、服裝所有權或玩法。
-- 程式與測試已提交候選分支；PR／CI／合併／正式部署尚待完成。未取得 WebGL screenshot、手機 FPS／碰撞實機證據，不宣稱視覺驗收。
-- AGENT.md 不需實質修訂；此項屬低風險既有塔樓形體細修。
+- 基準 main／公開版：`5ac8509522e7b0feab19cc93dae9f35b73356ace`；低風險 PR #46 已 squash merge。前一修訂 PR #45 因 CI 快照錯誤關閉（未合併）。
+- PR #46 候選 HEAD：`828c6fd4d404b308430f54b744e7cefb8ebc2fba`；正式程式 merge SHA：`d612984ad1b62bf74586267ba7a458e0ac64c66e`。
+- PR Actions #280／#281（run IDs `47466827169`、`47466830903`）均成功：JS syntax、Supabase Edge Function syntax、`node --test tests/*.test.mjs` 及首頁 inline scripts 驗證完成；PR deploy job 正確 skipped。
+- Owner main push Pages Actions #283（run ID `47466880598`）validate 與 deploy 均成功；Pages artifact ID `15910320513`，SHA-256 `631a33456513ad52773f225059e1388a8c9a33dcf89363dc8040a64e00b75294`。
+- 已下載並解開同次 Pages artifact，確認內含 `release.json`：`commit=d612984ad1b62bf74586267ba7a458e0ac64c66e`、`published_at=2026-12-05T02:20:20Z`、`ref=main`。正式公開 SHA 與部署 run 同源一致。
+- 將既有塔樓直線截錐 shaft 改為共享 25 點 Lathe profile：底部半徑維持原值、最大 1.5% 微幅 entasis、向既有頂端半徑平滑收束。未改塔高／位置／footprint、碰撞、移動、鏡頭或互動。
+- 新增 `tests/tower-shaft-entasis.test.mjs`，更新園區視覺結構回歸測試。沒有外部素材；沒有修改 Supabase、玩家資料、星塵或服裝所有權。
+- AGENT.md 不需實質修訂。
+- **視覺驗收界線：** CI 是語法與結構／回歸測試；沒有真實 WebGL 截圖、桌機／手機 FPS 或碰撞實機證據，不宣稱已完成人工視覺驗收。
 
----
 
 ## 2026-12-04：星夢城堡塔尖曲面收束已發布
 

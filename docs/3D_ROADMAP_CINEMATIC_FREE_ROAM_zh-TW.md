@@ -1,8 +1,9 @@
-## 2026-12-05：塔樓石造軸身微曲率（候選）
+## 2026-12-05：塔樓石造軸身微曲率（已發布，SHA d612984）
 
 - 既有塔樓 shaft 由直線 CylinderGeometry 改為共享 25 點 Lathe profile；底部半徑維持原值，加入不超過 1.5% 的細微 entasis，並向原頂端半徑平順收束，避免過度鼓脹或塑膠感。
 - 僅改外觀表面輪廓；塔身高度／座標、碰撞、玩家通行、攝影機及設施流程不變。
 - 新增 profile 結構測試與既有園區塔樓回歸斷言；真實 WebGL 近景、遠景與手機 FPS 仍需人工確認。
+- PR #46 已合併；Actions #283 validate／Pages deploy 成功，artifact 的 release.json commit 已核對為 `d612984ad1b62bf74586267ba7a458e0ac64c66e`。實機視覺／FPS 未驗收。
 
 ## 2026-12-04：主城堡尖塔輪廓細修（候選）
 
