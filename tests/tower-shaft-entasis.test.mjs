@@ -32,6 +32,6 @@ test("tower shaft profile preserves foot and crown radii with restrained entasis
 test("tower shaft uses a shared lathed masonry profile rather than a straight cylinder",()=>{
  const tower=source.slice(source.indexOf("function addTower("),source.indexOf("function addCrystal("));
  assert.match(tower,/const shaftProfile=buildTowerShaftProfile\(radius,height\)/);
- assert.match(tower,/new THREE\\.LatheGeometry\(shaftProfile,32\)/);
+ assert.match(tower,/new THREE\.LatheGeometry\(shaftProfile,32\)/);
  assert.doesNotMatch(tower,/CylinderGeometry\(radius\*0\.86,radius,height,32,3\)/);
 });
