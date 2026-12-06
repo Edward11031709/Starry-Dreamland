@@ -1128,7 +1128,6 @@ function buildTowerShaftProfile(radius,height){
  profile.push(new THREE.Vector2(last[0],height*last[1]));
  return profile;
 }
-function addTower(parent,x,z,baseY,height,radius,materials,detail=true){
 function sampleTowerShaftRadius(profile,y){
  if(y<=profile[0].y)return profile[0].x;
  if(y>=profile[profile.length-1].y)return profile[profile.length-1].x;
@@ -1141,6 +1140,7 @@ function sampleTowerShaftRadius(profile,y){
  }
  return profile[profile.length-1].x;
 }
+function addTower(parent,x,z,baseY,height,radius,materials,detail=true){
 
  const group=new THREE.Group();group.position.set(x,baseY,z);parent.add(group);
  addMesh(group,new THREE.CylinderGeometry(radius*1.38,radius*1.48,0.36,24),materials.darkStone,[0,0.18,0]);
