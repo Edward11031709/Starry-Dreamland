@@ -1128,12 +1128,35 @@ function buildTowerShaftProfile(radius,height){
  profile.push(new THREE.Vector2(last[0],height*last[1]));
  return profile;
 }
+function sampleTowerShaftRadius(profile,y){
+ if(y<=profile[0].y)return profile[0].x;
+ if(y>=profile[profile.length-1].y)return profile[profile.length-1].x;
+ for(let i=1;i<profile.length;i++){
+  const a=profile[i-1],b=profile[i];
+  if(y<=b.y){
+   const t=(y-a.y)/(b.y-a.y);
+   return a.x+(b.x-a.x)*t;
+  }
+ }
+ return profile[profile.length-1].x;
+}
 function addTower(parent,x,z,baseY,height,radius,materials,detail=true){
+
  const group=new THREE.Group();group.position.set(x,baseY,z);parent.add(group);
  addMesh(group,new THREE.CylinderGeometry(radius*1.38,radius*1.48,0.36,24),materials.darkStone,[0,0.18,0]);
  addMesh(group,new THREE.CylinderGeometry(radius*1.13,radius*1.22,0.13,24),materials.gold,[0,0.42,0]);
  const shaftProfile=buildTowerShaftProfile(radius,height);
  addMesh(group,new THREE.LatheGeometry(shaftProfile,32),materials.wall,[0,height/2+0.48,0]);
+ // Two restrained masonry-course collars follow the sculpted shaft surface (not a fixed cylinder radius).
+ const shaftBands=[0.24,0.58].map((fraction,index)=>{
+  const bandY=height*fraction;
+  const bandRadius=sampleTowerShaftRadius(shaftProfile,bandY);
+  const band=addMesh(group,new THREE.TorusGeometry(bandRadius,Math.max(0.012,radius*0.024),6,48),
+   index===0?materials.trim:materials.silverMetal,[0,0.48+bandY,0],null,false,false);
+  band.rotation.x=Math.PI/2;
+  return band;
+ });
+
  // Vertical stone ribs and recessed lancet windows make the shaft read as crafted masonry.
  for(let rib=0;rib<12;rib++){
   const angle=rib/12*Math.PI*2,rr=radius*0.865;
