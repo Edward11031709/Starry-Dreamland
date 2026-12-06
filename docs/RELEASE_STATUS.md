@@ -267,4 +267,12 @@
 - 擴大城堡陰影與矩形碰撞，正面入口留通道；模型節點驗證在 fallback 隱藏前執行。
 - 不修改 Supabase schema／RLS／RPC／Auth／migration、玩家資料、星塵或服裝所有權；不新增 NPC；不執行正式 Pages 部署。
 - 視覺、碰撞、乘坐與手機 FPS 尚待私有瀏覽器／實機驗收，自動測試不能代表美術達標。
-\n\n## 2026-12-06：塔身石造水平分段微雕（候選）\n\n- 基準 main：`b0ea775f667077ba6c8e89a0a46b702c342a6a94`；分支 `feature/tower-masonry-course-collars-20261206`。\n- 在既有塔身 Lathe 曲面加入兩道低凸度水平石造分段線，位置依實際 profile 半徑線性插值定位；使用既有 trim／銀金材質，不新增外部資產、貼圖、即時燈光或大型模型。\n- 目的在打破塔身單一長柱的平滑塑膠感，讓塔身有建築石作層次；不改塔高、位置、底部半徑、碰撞、通行、鏡頭或互動。\n- 新增 profile 插值及分段定位測試；CI／Node 測試成功僅代表程式與結構驗證，尚無真實 WebGL 桌機／手機視覺與 FPS 實測。\n- 未更動 Supabase、帳號、玩家資料、星塵、服裝所有權或玩法。\n- PR／merge／部署 SHA 待驗證後補記；目前候選，未發布。\n
+
+## 2026-12-06：塔身石造水平分段微雕（已正式發布）
+
+- 基準 main：`b0ea775f667077ba6c8e89a0a46b702c342a6a94`；分支 `feature/tower-masonry-course-collars-20261206`。
+- PR #51 Ready for review、base=main、mergeable=true；最終 HEAD `80964d0861ff9d804b0670df30798a042c7d819e`。首次兩次 CI 失敗是測試 harness 的程式切片／helper 作用域問題，已修正；最終 PR run `47598343735` 成功：JS syntax、Edge Function syntax、首頁 inline scripts、完整 Node tests 全通過（114 passed／0 failed）。
+- PR #51 使用 expected-head SHA squash merge；正式程式 merge SHA `3abe14bc1bbabce48740f4cfb8d1dda5bafb67a9`。Owner main push Pages run `47598386266` 同 SHA validate 與 deploy 均成功；artifact ID `15966016874`。
+- 已從正式 Pages artifact 解包核對 `release.json`：commit `3abe14bc1bbabce48740f4cfb8d1dda5bafb67a9`、published_at `2026-12-06T02:28:47Z`、ref `main`。上一可回復程式 SHA：`b0ea775f667077ba6c8e89a0a46b702c342a6a94`。
+- 改動僅為塔身兩道依實際 Lathe profile 插值定位的低凸度水平石造分段，沿用既有材質；無外部素材、無即時燈光、無碰撞／玩法／帳號／Supabase／玩家資料更動。
+- 自動化測試屬結構與程式驗證；沒有真實 WebGL 截圖、桌機／手機 FPS 或人工畫面驗收，不宣稱視覺實機已驗收。
