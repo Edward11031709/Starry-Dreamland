@@ -5,7 +5,7 @@ import vm from "node:vm";
 
 const source=readFileSync(new URL("../js/starry-3d.js",import.meta.url),"utf8");
 const start=source.indexOf("function buildTowerShaftProfile(");
-const end=source.indexOf("function addTower(",start);
+const end=source.indexOf("function addCrystal(",start);
 assert.notEqual(start,-1);assert.notEqual(end,-1);
 class Vector2{constructor(x,y){this.x=x;this.y=y;}}
 const context={THREE:{Vector2}};
