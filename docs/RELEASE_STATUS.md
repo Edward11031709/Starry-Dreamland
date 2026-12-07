@@ -1,3 +1,12 @@
+## 2026-12-07：塔身曲面軸向定位修正（候選，尚未發布）
+
+- 基準 main／當前公開 SHA：`b979fa703c0961061c1bd79647f09d43630393a9`；分支 `feature/tower-shaft-height-alignment-20261207`。
+- 修正既有 Lathe 塔身 profile 的垂直定位：profile 本身已描述從 local y=0 到 y=height，卻額外以 height/2 偏移，造成塔身與其按 `0.48 + fraction × height` 放置的腰線、窗飾及屋頂轉接比例不一致。改為 local y=0.48，讓塔身底端、兩道 profile-following 腰線及塔頂檐口使用同一高度基準。
+- 保留原 profile 半徑／高度、塔基、塔尖、碰撞、通行、鏡頭、互動、遊戲、帳號與 Supabase 資料；沒有新增素材或依賴。
+- 新增 `tests/tower-shaft-height-alignment.test.mjs`，檢查軸身定位及既有檐口／屋頂接合錨點。
+- 尚待 PR CI 完整語法與 Node 測試；目前沒有真實 WebGL 截圖或桌機／手機實機驗收，不能宣稱視覺驗收完成。
+- PR／merge／deploy SHA 尚未產生；本項仍為候選，未公開發布。
+
 ## 2026-12-05：學習秘境知識闖關（已正式發布）
 
 - 基準公開 main：`5450cac1ebf890f588af9f89f2dd6c00b10054bb`；開發分支 `feature/learning-arcade-import-20261205`。
