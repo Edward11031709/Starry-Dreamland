@@ -1146,7 +1146,7 @@ function addTower(parent,x,z,baseY,height,radius,materials,detail=true){
  addMesh(group,new THREE.CylinderGeometry(radius*1.38,radius*1.48,0.36,24),materials.darkStone,[0,0.18,0]);
  addMesh(group,new THREE.CylinderGeometry(radius*1.13,radius*1.22,0.13,24),materials.gold,[0,0.42,0]);
  const shaftProfile=buildTowerShaftProfile(radius,height);
- addMesh(group,new THREE.LatheGeometry(shaftProfile,32),materials.wall,[0,height/2+0.48,0]);
+ addMesh(group,new THREE.LatheGeometry(shaftProfile,32),materials.wall,[0,0.48,0]);
  // Two restrained masonry-course collars follow the sculpted shaft surface (not a fixed cylinder radius).
  const shaftBands=[0.24,0.58].map((fraction,index)=>{
   const bandY=height*fraction;
