@@ -1,11 +1,12 @@
-## 2026-12-07：塔身曲面軸向定位修正（候選，尚未發布）
+## 2026-12-07：塔身曲面軸向定位修正（已正式發布）
 
-- 基準 main／當前公開 SHA：`b979fa703c0961061c1bd79647f09d43630393a9`；分支 `feature/tower-shaft-height-alignment-20261207`。
-- 修正既有 Lathe 塔身 profile 的垂直定位：profile 本身已描述從 local y=0 到 y=height，卻額外以 height/2 偏移，造成塔身與其按 `0.48 + fraction × height` 放置的腰線、窗飾及屋頂轉接比例不一致。改為 local y=0.48，讓塔身底端、兩道 profile-following 腰線及塔頂檐口使用同一高度基準。
-- 保留原 profile 半徑／高度、塔基、塔尖、碰撞、通行、鏡頭、互動、遊戲、帳號與 Supabase 資料；沒有新增素材或依賴。
-- 新增 `tests/tower-shaft-height-alignment.test.mjs`，檢查軸身定位及既有檐口／屋頂接合錨點。
-- 尚待 PR CI 完整語法與 Node 測試；目前沒有真實 WebGL 截圖或桌機／手機實機驗收，不能宣稱視覺驗收完成。
-- PR／merge／deploy SHA 尚未產生；本項仍為候選，未公開發布。
+- 基準 main／公開版：`b979fa703c0961061c1bd79647f09d43630393a9`；低風險 PR #53（`feature/tower-shaft-height-alignment-20261207`）Ready for review、base=main、ahead 3／behind 0、mergeable=true；合併前確認 HEAD `663e60b77bc3e1beb5405c256f79471c8cdd3352`。
+- PR #53 squash merge commit／正式公開 SHA：`9badea09cabe7d37ceab3126b14c9da72bd53c3f`。
+- PR validate Actions run #301（`47737552753`）成功，PR deploy job skipped；主線 owner push Pages run #302（`47737612146`）validate 與 deploy 均成功，部署 payload 的 `pages_build_version` 明確為 merge SHA。
+- Pages artifact ID `16024681771`，SHA-256 `cdd6a04e2227f4b3a4c1be6bac12affc1e7953e17a0369bb83963eb2c37d2c26`；已下載 artifact.tar 並檢查內部 `release.json`：commit `9badea09cabe7d37ceab3126b14c9da72bd53c3f`、published_at `2026-12-07T02:44:34Z`、ref `main`，與 deploy run 一致。
+- 修正既有 Lathe 塔身 profile 的垂直定位：profile 本身描述 local y=0..height，原本額外 height/2 位移使塔身與按 `0.48 + fraction × height` 放置的腰線／窗飾／屋頂轉接高度基準不一致；改為 local y=0.48，讓塔身底端、曲面腰線及檐口使用一致錨點。
+- 新增 `tests/tower-shaft-height-alignment.test.mjs`；完整 CI Node 測試 **116 passed／0 failed**，並完成 `js/starry-3d.js` 與首頁 inline script 語法檢查。未改碰撞、通行、鏡頭、互動、玩法、帳號、Supabase 或玩家資料；無外部素材／新依賴。AGENT.md 不需同步修改。
+- **視覺驗收界線：** 未取得真實 WebGL 桌機／手機橫向截圖及 FPS／實機操作證據；只能確認結構回歸與正式部署，不宣稱人工視覺驗收完成。
 
 ## 2026-12-05：學習秘境知識闖關（已正式發布）
 
