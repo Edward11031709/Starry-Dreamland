@@ -288,10 +288,13 @@
 - 自動化測試屬結構與程式驗證；沒有真實 WebGL 截圖、桌機／手機 FPS 或人工畫面驗收，不宣稱視覺實機已驗收。
 
 
-## 2026-12-08：塔身順形石肋精修（候選）
+## 2026-12-08：塔身順形石肋精修（已正式發布）
 
 - 基準 main／公開版 SHA：`d0e62b3f0b13d92a44e66a4a125efe0eb4520adb`；分支 `feature/tower-shaft-following-pilasters-20261208`。
 - 將既有 12 條固定半徑、矩形截面的直立裝飾條改為 8 條低調石質曲線 pilaster；沿共享 Lathe shaft profile 六個高度樣本取徑向位置，再以 Catmull-Rom／TubeGeometry 平滑連接，使細肋自然跟隨 entasis 與上段收束，避免浮離曲面及金銀條紋式廉價感。
 - 僅改塔身外觀裝飾網格；不改塔身 profile、尺寸、座標、底座、腰線、窗、屋頂、碰撞、通行、鏡頭、互動、玩法、帳號或 Supabase。無外部資產／新依賴。
 - 新增 `tests/tower-shaft-following-pilasters.test.mjs`，檢查曲線採樣、profile-following radial offset、網格粗細及移除固定半徑矩形肋。
-- PR／CI／部署尚待完成；目前為候選，不是公開版本。未做真實 WebGL 截圖、桌機／手機 FPS 或碰撞實機驗收。
+- PR #55（base=main）Ready for review，head `168a5a41bd785eff13c29329f6b01f8f4ef021fd`；PR validate Actions run #305（`47974726771`）成功，PR deploy job skipped。合併前核對 head 未變並 squash merge，merge commit／公開版 SHA：`503d0ee10a9601255f80072e165dcb4e5a2855ce`。
+- Owner main push Pages run #306（`47974765885`）validate 與 deploy 均成功；artifact ID `16128843200`，ZIP SHA-256 `d8481f69dee94ff68814f6072e78b2ea1ba58c86cd794538042ef32f5a115bd0`。已解包 artifact.tar 並檢查 `release.json`：commit `503d0ee10a9601255f80072e165dcb4e5a2855ce`、published_at `2026-12-08T02:56:12Z`、ref `main`，與同次部署一致。
+- PR #55 變更 4 檔（js／專項測試／Release Status／3D Roadmap），52 additions／6 deletions；CI `node --check js/starry-3d.js`、Supabase Edge Function syntax、`node --test tests/*.test.mjs` 及首頁 inline scripts 全部成功。未改 Supabase／玩家資料。
+- 未做真實 WebGL 截圖、桌機／手機 FPS 或碰撞實機驗收；此項只確認結構與部署通過。
