@@ -286,3 +286,12 @@
 - 已從正式 Pages artifact 解包核對 `release.json`：commit `3abe14bc1bbabce48740f4cfb8d1dda5bafb67a9`、published_at `2026-12-06T02:28:47Z`、ref `main`。上一可回復程式 SHA：`b0ea775f667077ba6c8e89a0a46b702c342a6a94`。
 - 改動僅為塔身兩道依實際 Lathe profile 插值定位的低凸度水平石造分段，沿用既有材質；無外部素材、無即時燈光、無碰撞／玩法／帳號／Supabase／玩家資料更動。
 - 自動化測試屬結構與程式驗證；沒有真實 WebGL 截圖、桌機／手機 FPS 或人工畫面驗收，不宣稱視覺實機已驗收。
+
+
+## 2026-12-08：塔身順形石肋精修（候選）
+
+- 基準 main／公開版 SHA：`d0e62b3f0b13d92a44e66a4a125efe0eb4520adb`；分支 `feature/tower-shaft-following-pilasters-20261208`。
+- 將既有 12 條固定半徑、矩形截面的直立裝飾條改為 8 條低調石質曲線 pilaster；沿共享 Lathe shaft profile 六個高度樣本取徑向位置，再以 Catmull-Rom／TubeGeometry 平滑連接，使細肋自然跟隨 entasis 與上段收束，避免浮離曲面及金銀條紋式廉價感。
+- 僅改塔身外觀裝飾網格；不改塔身 profile、尺寸、座標、底座、腰線、窗、屋頂、碰撞、通行、鏡頭、互動、玩法、帳號或 Supabase。無外部資產／新依賴。
+- 新增 `tests/tower-shaft-following-pilasters.test.mjs`，檢查曲線採樣、profile-following radial offset、網格粗細及移除固定半徑矩形肋。
+- PR／CI／部署尚待完成；目前為候選，不是公開版本。未做真實 WebGL 截圖、桌機／手機 FPS 或碰撞實機驗收。
