@@ -1157,12 +1157,19 @@ function addTower(parent,x,z,baseY,height,radius,materials,detail=true){
   return band;
  });
 
- // Vertical stone ribs and recessed lancet windows make the shaft read as crafted masonry.
- for(let rib=0;rib<12;rib++){
-  const angle=rib/12*Math.PI*2,rr=radius*0.865;
-  const strip=addMesh(group,new THREE.BoxGeometry(0.052,height*0.82,0.068),rib%3===0?materials.gold:materials.silverMetal,
-   [Math.cos(angle)*rr,height*0.47+0.48,Math.sin(angle)*rr],null,false,false);
-  strip.rotation.y=-angle;
+ // Eight restrained stone pilasters follow the shaft's measured profile instead of
+ // fixed-radius rectangular strips, so the entasis and upper taper remain continuous.
+ const pilasterFractions=[0.08,0.25,0.43,0.61,0.79,0.94];
+ for(let rib=0;rib<8;rib++){
+  const angle=rib/8*Math.PI*2;
+  const points=pilasterFractions.map(fraction=>{
+   const y=height*fraction;
+   const rr=sampleTowerShaftRadius(shaftProfile,y)+radius*0.018;
+   return new THREE.Vector3(Math.cos(angle)*rr,0.48+y,Math.sin(angle)*rr);
+  });
+  const pilaster=new THREE.CatmullRomCurve3(points);
+  addMesh(group,new THREE.TubeGeometry(pilaster,24,Math.max(0.012,radius*0.018),5,false),
+   rib%4===0?materials.trim:materials.wall,[0,0,0],null,false,false);
  }
  if(detail){
   const windowMat=new THREE.MeshStandardMaterial({color:0xffe6c3,emissive:0xffc77d,emissiveIntensity:1.55,roughness:0.3,metalness:0.08});
