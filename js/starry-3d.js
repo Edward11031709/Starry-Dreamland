@@ -1178,11 +1178,15 @@ function addTower(parent,x,z,baseY,height,radius,materials,detail=true){
    addMesh(group,new THREE.BoxGeometry(radius*0.52,0.065,0.14),materials.gold,
      [0,height*f-height*0.09,radius*1.03],null,false,false);
   });
-  const balcony=addMesh(group,new THREE.TorusGeometry(radius*0.98,0.045,8,48),materials.gold,[0,height*0.76+0.48,0]);balcony.rotation.x=Math.PI/2;
+  // Fit the balcony rail and balusters to the tower's actual tapered shaft profile.
+  const balconyY=height*0.76;
+  const balconyShaftRadius=sampleTowerShaftRadius(shaftProfile,balconyY);
+  const balconyRadius=balconyShaftRadius+radius*0.035;
+  const balcony=addMesh(group,new THREE.TorusGeometry(balconyRadius,0.045,8,48),materials.gold,[0,balconyY+0.48,0]);balcony.rotation.x=Math.PI/2;
   for(let post=0;post<16;post++){
-   const angle=post/16*Math.PI*2,rr=radius*0.97;
+   const angle=post/16*Math.PI*2,rr=balconyRadius-radius*0.012;
    addMesh(group,new THREE.CylinderGeometry(0.018,0.026,0.24,7),materials.silverMetal,
-    [Math.cos(angle)*rr,height*0.76+0.6,Math.sin(angle)*rr],null,false,false);
+    [Math.cos(angle)*rr,balconyY+0.6,Math.sin(angle)*rr],null,false,false);
   }
  }
  const roofHeight=Math.max(0.72,Math.min(height*0.3,radius*1.05));
