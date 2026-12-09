@@ -262,7 +262,7 @@
 - 僅為裝飾幾何貼合，不更動塔樓輪廓、碰撞、通行、互動或玩家資料；需在 WebGL 近景檢查欄杆與石肋交會及手機效能。
 
 
-### 2026-12-09：塔樓陽台欄杆貼合（已合併程式，公開部署待核驗）
+### 2026-12-09：塔樓陽台欄杆貼合（已正式發布）
 - 陽台環線與 16 根欄杆柱改依塔身 Lathe profile 取樣徑向定位，與 entasis／上段收束保持一致間隙。
-- PR #57 merge SHA `71a6e2cb9fc8e45c491112bfad73aedcb452b98f`；Node tests 119 passed。main push Pages run #310 的 deploy 因重試造成同名 artifact duplicate 而失敗，尚未確認公開版更新；待乾淨 owner main push run 核驗。
+- PR #57 merge SHA `71a6e2cb9fc8e45c491112bfad73aedcb452b98f`；Node tests 119 passed。乾淨 owner main push Pages run #312 validate／deploy 成功，artifact release.json commit `cfa63d5b307a6bcea90c27fa7e7cf289775d2a61` 已核對一致。
 - 僅修正裝飾模型貼合，不變更碰撞、通行、操作或資料；WebGL 視覺／手機 FPS 未實機驗收。
