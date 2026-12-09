@@ -1,11 +1,12 @@
-## 2026-12-09：塔樓陽台欄杆曲面貼合（程式已合併；公開部署待重新驗證）
+## 2026-12-09：塔樓陽台欄杆曲面貼合（已公開部署）
 
-- 基準公開 main：`30377b64cfd3fd51dbe7db4df825f388587c1968`；開發 PR #57 `feature/tower-balcony-profile-fit-20261209`，base=main、draft=false、mergeable=true；合併前 HEAD `38a9d015b46f90cf8675605856944d9b6bb5ef9a`。
-- PR #57 squash merge SHA：`71a6e2cb9fc8e45c491112bfad73aedcb452b98f`。PR validate run #309（ID `48213217778`）成功：JavaScript syntax、Supabase Edge Function syntax、首頁 inline script 與完整 Node 測試 **119 passed／0 failed**。
-- Owner main push run #310（ID `48213276254`）同 SHA 的 validate 成功；Pages artifact 首次打包成功（ID `16242237982`），但 deploy-pages 回報 artifact metadata 0 件；對 failed job 重跑後，workflow 同 run 出現兩個同名 `github-pages` artifacts（第二個 ID `16241047996`），deploy-pages 因 duplicate artifacts 再次失敗。此 run **未發布成功**，不得以 main merge 宣稱公開版更新。
-- 本次只將塔樓陽台環線及 16 根欄杆柱半徑改為依 shaft Lathe profile 在陽台高度取樣，外偏微量貼合；不動塔樓尺寸／位置、碰撞／通行、玩家操作、玩法、帳號、Supabase 或玩家資料。
-- 新增 `tests/tower-balcony-profile-fit.test.mjs`；Release Status 與 Roadmap 同步。無外部素材／新依賴。CI 119 項通過；未取得真實 WebGL 截圖或手機 FPS 實機證據。
-- 為避免在同一 workflow run 重複產生同名 artifact，本文件 PR 合併後由新的 owner main push 觸發乾淨 Pages run；只有該 run validate、deploy 及公開 `release.json` SHA 全部核對成功，才將此更新標記為正式公開。
+- 基準公開 main：`30377b64cfd3fd51dbe7db4df825f388587c1968`；低風險程式 PR #57 `feature/tower-balcony-profile-fit-20261209`，base=main、draft=false、mergeable=true；合併前 HEAD `38a9d015b46f90cf8675605856944d9b6bb5ef9a`。
+- PR #57 squash merge SHA：`71a6e2cb9fc8e45c491112bfad73aedcb452b98f`。PR validate run #309（ID `48213217778`）成功，完整 Node 測試 **119 passed／0 failed**，JS／Edge Function／首頁 inline script 語法檢查通過。
+- 首次 owner main push run #310（ID `48213276254`）validate 成功但 deploy 因同 run artifact metadata 暫時找不到、重試後同名 `github-pages` artifact 重複而失敗；未將其誤報為發布。
+- 文件修正 PR #58 合併 SHA `cfa63d5b307a6bcea90c27fa7e7cf289775d2a61` 觸發乾淨 owner main push run #312（ID `48213505174`），validate 與 deploy **均成功**。artifact ID `16240244248`，ZIP SHA-256 `02b53be38841df06703539abd26d17e62829dda292120d885f0216fffeec483e`；已下載解包並檢查 `release.json`：commit `cfa63d5b307a6bcea90c27fa7e7cf289775d2a61`、published_at `2026-12-09T02:29:55Z`、ref `main`，與 deploy run head SHA 一致。
+- 美術內容：既有塔樓陽台環線及 16 根欄杆柱改依 Lathe shaft profile 在陽台高度取樣並微量外偏，改善 entasis／收束處欄杆與石軸身間距。僅改裝飾幾何，不更動尺寸／位置、碰撞／通行、操作、玩法、帳號、Supabase 或玩家資料。
+- 新增 `tests/tower-balcony-profile-fit.test.mjs`；無外部資產／新依賴。未取得真實 WebGL 截圖、桌機／手機 FPS 或實機碰撞證據，故不宣稱視覺實機驗收完成。
+
 
 ## 2026-12-09：塔樓陽台欄杆貼合收束軸身（低風險候選）
 
