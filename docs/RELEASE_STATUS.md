@@ -1,3 +1,12 @@
+## 2026-12-09：塔樓陽台欄杆貼合收束軸身（低風險候選）
+
+- 基準 main／最近可確認公開 SHA：30377b64cfd3fd51dbe7db4df825f388587c1968（2026-12-08 release.json 與 Pages deploy artifact 已核對）。
+- 將既有塔樓陽台環線及 16 根欄杆柱的固定半徑改為依共享 Lathe shaft profile 在陽台高度取樣，再以小幅外偏量定位，避免塔身 entasis／上段收束後，欄杆與石造軸身產生不一致的間距。
+- 只修正既有裝飾模型的徑向貼合，不更動塔樓高度、位置、碰撞、可通行範圍、玩家移動／鏡頭、設施互動、玩法或資料。
+- 新增 tests/tower-balcony-profile-fit.test.mjs 對 profile 取樣、環線與欄杆定位進行結構回歸驗證；CI 尚待執行。
+- 未使用外部素材／新依賴；不修改 Supabase 或正式玩家資料。AGENT.md 無需同步。
+- **驗收限制：** 本候選尚未跑 CI，也未取得 WebGL 近景／手機 FPS 實機證據；未合併、未發布。
+
 ## 2026-12-07：塔身曲面軸向定位修正（已正式發布）
 
 - 基準 main／公開版：`b979fa703c0961061c1bd79647f09d43630393a9`；低風險 PR #53（`feature/tower-shaft-height-alignment-20261207`）Ready for review、base=main、ahead 3／behind 0、mergeable=true；合併前確認 HEAD `663e60b77bc3e1beb5405c256f79471c8cdd3352`。
