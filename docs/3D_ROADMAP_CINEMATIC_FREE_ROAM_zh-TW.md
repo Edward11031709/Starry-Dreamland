@@ -266,3 +266,8 @@
 - 陽台環線與 16 根欄杆柱改依塔身 Lathe profile 取樣徑向定位，與 entasis／上段收束保持一致間隙。
 - PR #57 merge SHA `71a6e2cb9fc8e45c491112bfad73aedcb452b98f`；Node tests 119 passed。乾淨 owner main push Pages run #312 validate／deploy 成功，artifact release.json commit `cfa63d5b307a6bcea90c27fa7e7cf289775d2a61` 已核對一致。
 - 僅修正裝飾模型貼合，不變更碰撞、通行、操作或資料；WebGL 視覺／手機 FPS 未實機驗收。
+
+
+### 2026-12-09：Pages artifact metadata race 防護（候選）
+- 在正式 deploy-pages 前輪詢 Actions artifact API，要求同一 run 中恰有一個有效 github-pages artifact；60 秒內未出現或出現重複即 fail closed。
+- 針對近期 Pages deploy action 的 artifact metadata 0 件／重試 duplicate artifact 問題，避免即刻部署競速及同 run 重複上傳。需由 PR CI 與新 owner main push run 驗證。
