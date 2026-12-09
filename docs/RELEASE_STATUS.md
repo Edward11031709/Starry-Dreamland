@@ -1,3 +1,9 @@
+## 2026-12-09：GitHub Pages artifact 一致性防護（候選）
+
+- 已確認 owner main push runs #310（`48213276254`）與 #314（`48213726693`）皆完成 validate，但 deploy-pages 在緊接 upload-pages-artifact 後偶發回報 0 artifacts；同 run 重跑又因同名 artifact 變成 2 件而拒絕部署。這是 workflow artifact metadata 時序／重試交互問題，不能以 PR merged 宣稱上線。
+- 候選修正：在 deploy job 增加 `actions: read`，上傳 Pages artifact 後以 GitHub Actions API／GITHUB_TOKEN 輪詢最多 60 秒，僅在精確找到一個未過期 `github-pages` artifact 時呼叫 deploy-pages；若 0 件逾時或多件則 fail closed，避免部署錯誤／歧義 artifact。
+- 不更動網站程式、Supabase、正式玩家資料或 Pages 公開權限；僅提高部署可靠性。PR CI 及新的 owner main push Pages validate/deploy 必須成功後才標記發布。
+
 ## 2026-12-09：塔樓陽台欄杆曲面貼合（已公開部署）
 
 - 基準公開 main：`30377b64cfd3fd51dbe7db4df825f388587c1968`；低風險程式 PR #57 `feature/tower-balcony-profile-fit-20261209`，base=main、draft=false、mergeable=true；合併前 HEAD `38a9d015b46f90cf8675605856944d9b6bb5ef9a`。
