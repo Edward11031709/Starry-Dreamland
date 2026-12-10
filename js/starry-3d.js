@@ -686,26 +686,58 @@ function createPbrSurfaceMaps(kind,base,seam,accent,repeatX=3,repeatY=3){
 
   if(kind==="stone"||kind==="paving"){
     const rowH=kind==="paving"?64:96,colW=kind==="paving"?96:128;
+    const handCutStone=kind==="stone";
     for(let row=-1;row<10;row++){
       const offset=row%2?colW/2:0;
       for(let col=-1;col<7;col++){
         const x=col*colW+offset,y=row*rowH;
         const variation=0.86+seed(col,row)*0.23;
-        color.fillStyle=tint(variation);color.fillRect(x+3,y+3,colW-6,rowH-6);
         const block=color.createLinearGradient(x,y,x+colW,y+rowH);
         block.addColorStop(0,"rgba(255,255,255,0.075)");
         block.addColorStop(0.48,"rgba(255,255,255,0.008)");
         block.addColorStop(1,"rgba(4,5,18,0.16)");
-        color.fillStyle=block;color.fillRect(x+3,y+3,colW-6,rowH-6);
-        color.strokeStyle=seam;color.lineWidth=kind==="paving"?3:2;
-        color.strokeRect(x+2,y+2,colW-4,rowH-4);
-        color.strokeStyle="rgba(255,255,255,0.11)";color.lineWidth=1;
-        color.beginPath();color.moveTo(x+8,y+6);color.lineTo(x+colW-10,y+6);color.stroke();
-        heightCtx.fillStyle="rgb(145,145,145)";heightCtx.fillRect(x+3,y+3,colW-6,rowH-6);
-        heightCtx.strokeStyle="rgb(76,76,76)";
-        heightCtx.lineWidth=kind==="paving"?4:3;heightCtx.strokeRect(x+2,y+2,colW-4,rowH-4);
-        heightCtx.strokeStyle="rgb(174,174,174)";heightCtx.lineWidth=1;
-        heightCtx.beginPath();heightCtx.moveTo(x+7,y+7);heightCtx.lineTo(x+colW-9,y+7);heightCtx.stroke();
+        if(handCutStone){
+          // Hand-cut ashlar: deterministic chamfers and slightly offset joints
+          // replace the mechanically square tile grid without changing UV scale.
+          const points=[
+            [x+5+seed(col,row+41)*5,y+2],
+            [x+colW*0.48+seed(col+7,row+43)*8,y+2+seed(col+9,row+47)*4],
+            [x+colW-4,y+5+seed(col+11,row+53)*7],
+            [x+colW-2-seed(col+13,row+59)*4,y+rowH*0.56+seed(col+15,row+61)*7],
+            [x+colW-7-seed(col+17,row+67)*5,y+rowH-3],
+            [x+colW*0.52+seed(col+19,row+71)*9,y+rowH-2],
+            [x+4+seed(col+21,row+73)*5,y+rowH-6],
+            [x+2,y+rowH*0.43+seed(col+23,row+79)*8]
+          ];
+          const traceStone=(target)=>{
+            target.beginPath();target.moveTo(points[0][0],points[0][1]);
+            for(let point=1;point<points.length;point++)target.lineTo(points[point][0],points[point][1]);
+            target.closePath();
+          };
+          color.save();traceStone(color);color.clip();
+          color.fillStyle=tint(variation);color.fillRect(x+1,y+1,colW-2,rowH-2);
+          color.fillStyle=block;color.fillRect(x+1,y+1,colW-2,rowH-2);
+          color.restore();
+          traceStone(color);color.strokeStyle=seam;color.lineWidth=2.4;color.stroke();
+          // A restrained upper-left bevel catches moonlight; no extra scene lights.
+          color.beginPath();color.moveTo(points[0][0],points[0][1]);color.lineTo(points[1][0],points[1][1]);color.lineTo(points[2][0],points[2][1]);
+          color.strokeStyle="rgba(235,225,255,0.13)";color.lineWidth=1;color.stroke();
+          traceStone(heightCtx);heightCtx.fillStyle="rgb(145,145,145)";heightCtx.fill();
+          traceStone(heightCtx);heightCtx.strokeStyle="rgb(76,76,76)";heightCtx.lineWidth=4;heightCtx.stroke();
+          heightCtx.beginPath();heightCtx.moveTo(points[0][0],points[0][1]);heightCtx.lineTo(points[1][0],points[1][1]);heightCtx.lineTo(points[2][0],points[2][1]);
+          heightCtx.strokeStyle="rgb(178,178,178)";heightCtx.lineWidth=1.2;heightCtx.stroke();
+        }else{
+          // Keep the walkway paving regular and readable underfoot.
+          color.fillStyle=tint(variation);color.fillRect(x+3,y+3,colW-6,rowH-6);
+          color.fillStyle=block;color.fillRect(x+3,y+3,colW-6,rowH-6);
+          color.strokeStyle=seam;color.lineWidth=3;color.strokeRect(x+2,y+2,colW-4,rowH-4);
+          color.strokeStyle="rgba(255,255,255,0.11)";color.lineWidth=1;
+          color.beginPath();color.moveTo(x+8,y+6);color.lineTo(x+colW-10,y+6);color.stroke();
+          heightCtx.fillStyle="rgb(145,145,145)";heightCtx.fillRect(x+3,y+3,colW-6,rowH-6);
+          heightCtx.strokeStyle="rgb(76,76,76)";heightCtx.lineWidth=4;heightCtx.strokeRect(x+2,y+2,colW-4,rowH-4);
+          heightCtx.strokeStyle="rgb(174,174,174)";heightCtx.lineWidth=1;
+          heightCtx.beginPath();heightCtx.moveTo(x+7,y+7);heightCtx.lineTo(x+colW-9,y+7);heightCtx.stroke();
+        }
         for(let fleck=0;fleck<22;fleck++){
           const fx=x+8+seed(col+fleck,row+3)*(colW-16);
           const fy=y+8+seed(row+fleck,col+4)*(rowH-16);
