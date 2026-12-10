@@ -4,7 +4,7 @@
 - 在既有 `createPbrSurfaceMaps` 的 stone 分支，把整齊矩形石塊改成可重現的微倒角／不等角手切石板輪廓；同一輪廓同步繪製 albedo 與 height map，並以窄幅上緣月光反射及深色接縫建立細微層次。paving 分支仍保留規整、易讀的步道鋪面，不改 UV 尺寸、材質種類或場景幾何。
 - 新增 `tests/procedural-stone-chamfer.test.mjs` 驗證石材專屬分支、確定性輪廓、albedo／height 共用路徑及 paving fallback。
 - 無外部素材／新依賴；不改碰撞、通行、鏡頭、操作、設施互動、玩法、帳號、Supabase 或玩家資料。AGENT.md 無需同步。
-- 候選 commit：程式 `0bd52b7b6bc88b1b45ca85ce6e9bed1edcafabf0`；測試 `b0f76fcb4673fa211243b06d05a3a4bf7d9b4c64`。PR／CI／視覺驗收尚待完成；目前未合併、未發布。
+- 候選 commit：程式 `0bd52b7b6bc88b1b45ca85ce6e9bed1edcafabf0`；測試初建 `b0f76fcb4673fa211243b06d05a3a4bf7d9b4c64`，修正測試 regex 語法 `7378cc20b09ae0c21677baf61a75b7fd00ff8af8`。PR #61 首輪 CI 因新增測試中的未跳脫 regex 字元而失敗（119 passed／1 failed），已改為明確字串包含斷言；等待修正版 CI 重跑。尚未合併、未發布。
 - 驗收限制：自動測試只檢查程式結構與流程；尚無真實 WebGL screenshot、桌機／手機橫向 FPS 或實機材質驗收。
 ## 2026-12-09：GitHub Pages artifact 一致性防護（候選）
 
