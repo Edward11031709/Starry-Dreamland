@@ -1,3 +1,11 @@
+## 2026-12-10：程序化石材手切倒角與高低層次（候選）
+
+- 基準 main／已核實公開 SHA：`afa4801bf4205ca36df79a86b9994c9479c4fb56`；owner main-push Actions run #316（ID `48213906765`）validate／deploy 均成功。已下載同次 Pages artifact（ID `16242672665`，ZIP SHA-256 `00961892d1e6f9c8323cb0da4928846449159d5073538de822d58494dcb7bbce`）並解開 `artifact.tar` 核對 `release.json` commit 與上述 SHA 相同，published_at `2026-12-09T02:32:43Z`。
+- 在既有 `createPbrSurfaceMaps` 的 stone 分支，把整齊矩形石塊改成可重現的微倒角／不等角手切石板輪廓；同一輪廓同步繪製 albedo 與 height map，並以窄幅上緣月光反射及深色接縫建立細微層次。paving 分支仍保留規整、易讀的步道鋪面，不改 UV 尺寸、材質種類或場景幾何。
+- 新增 `tests/procedural-stone-chamfer.test.mjs` 驗證石材專屬分支、確定性輪廓、albedo／height 共用路徑及 paving fallback。
+- 無外部素材／新依賴；不改碰撞、通行、鏡頭、操作、設施互動、玩法、帳號、Supabase 或玩家資料。AGENT.md 無需同步。
+- 候選 commit：程式 `0bd52b7b6bc88b1b45ca85ce6e9bed1edcafabf0`；測試 `b0f76fcb4673fa211243b06d05a3a4bf7d9b4c64`。PR／CI／視覺驗收尚待完成；目前未合併、未發布。
+- 驗收限制：自動測試只檢查程式結構與流程；尚無真實 WebGL screenshot、桌機／手機橫向 FPS 或實機材質驗收。
 ## 2026-12-09：GitHub Pages artifact 一致性防護（候選）
 
 - 已確認 owner main push runs #310（`48213276254`）與 #314（`48213726693`）皆完成 validate，但 deploy-pages 在緊接 upload-pages-artifact 後偶發回報 0 artifacts；同 run 重跑又因同名 artifact 變成 2 件而拒絕部署。這是 workflow artifact metadata 時序／重試交互問題，不能以 PR merged 宣稱上線。
