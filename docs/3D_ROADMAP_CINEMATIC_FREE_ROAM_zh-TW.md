@@ -271,3 +271,9 @@
 ### 2026-12-09：Pages artifact metadata race 防護（候選）
 - 在正式 deploy-pages 前輪詢 Actions artifact API，要求同一 run 中恰有一個有效 github-pages artifact；60 秒內未出現或出現重複即 fail closed。
 - 針對近期 Pages deploy action 的 artifact metadata 0 件／重試 duplicate artifact 問題，避免即刻部署競速及同 run 重複上傳。需由 PR CI 與新 owner main push run 驗證。
+
+
+### 2026-12-10 候選：手切石材表面輪廓
+- 既有程序化 stone albedo／height texture 以確定性微倒角多邊形替代機械矩形磚，將相同輪廓寫入色彩與高度通道，加入克制的上緣亮面與接縫陰影，呈現較自然的雕琢石材層次。
+- 步道 paving 維持規整矩形，避免破壞路徑可讀性；不增加 mesh、draw call、燈光或外部資產。
+- 此為材質生成候選，需 CI 與真實 WebGL 桌機／手機視覺檢查後才可依低風險授權發布。
