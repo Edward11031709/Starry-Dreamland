@@ -273,7 +273,7 @@
 - 針對近期 Pages deploy action 的 artifact metadata 0 件／重試 duplicate artifact 問題，避免即刻部署競速及同 run 重複上傳。需由 PR CI 與新 owner main push run 驗證。
 
 
-### 2026-12-10 候選：手切石材表面輪廓
+### 2026-12-10：手切石材表面輪廓（已正式發布）
 - 既有程序化 stone albedo／height texture 以確定性微倒角多邊形替代機械矩形磚，將相同輪廓寫入色彩與高度通道，加入克制的上緣亮面與接縫陰影，呈現較自然的雕琢石材層次。
 - 步道 paving 維持規整矩形，避免破壞路徑可讀性；不增加 mesh、draw call、燈光或外部資產。
-- 此為材質生成候選，需 CI 與真實 WebGL 桌機／手機視覺檢查後才可依低風險授權發布。
+- PR #61 已合併至 main；PR validate #319（121 passed／0 failed）及 owner Pages deploy #320 成功，release.json SHA `9c01b1c9ca5fec7e9498fe877a50a78b87321491` 已核對。自動化與部署完成，但桌機／手機 WebGL 人工視覺驗收仍未完成。
