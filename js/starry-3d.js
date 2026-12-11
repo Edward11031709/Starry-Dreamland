@@ -1726,6 +1726,176 @@ function buildObservatory(scene, x, y, z, materials) {
   return group;
 }
 
+
+// --- Model polish pass: shared procedural detail helpers (no extra lights) ---
+function makeBeveledPanelGeometry(width,height,depth,radius=0.06){
+  const x=-width/2,y=-height/2,r=Math.min(radius,width/2,height/2);
+  const shape=new THREE.Shape();
+  shape.moveTo(x+r,y);shape.lineTo(x+width-r,y);shape.quadraticCurveTo(x+width,y,x+width,y+r);
+  shape.lineTo(x+width,y+height-r);shape.quadraticCurveTo(x+width,y+height,x+width-r,y+height);
+  shape.lineTo(x+r,y+height);shape.quadraticCurveTo(x,y+height,x,y+height-r);
+  shape.lineTo(x,y+r);shape.quadraticCurveTo(x,y,x+r,y);
+  return new THREE.ExtrudeGeometry(shape,{depth,steps:1,bevelEnabled:true,bevelSegments:2,bevelSize:0.018,bevelThickness:0.018,curveSegments:10});
+}
+function makeBannerTexture(top,bottom,accent){
+  const canvas=document.createElement("canvas");canvas.width=128;canvas.height=256;
+  const ctx=canvas.getContext("2d");if(!ctx)return null;
+  const grad=ctx.createLinearGradient(0,0,0,256);grad.addColorStop(0,top);grad.addColorStop(1,bottom);
+  ctx.fillStyle=grad;ctx.fillRect(0,0,128,256);
+  ctx.strokeStyle=accent;ctx.lineWidth=5;ctx.strokeRect(9,9,110,238);
+  ctx.fillStyle=accent;
+  ctx.beginPath();
+  for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,r=i%2?13:30;const px=64+Math.cos(a)*r,py=92+Math.sin(a)*r;i?ctx.lineTo(px,py):ctx.moveTo(px,py);}
+  ctx.closePath();ctx.fill();
+  ctx.beginPath();ctx.arc(64,168,17,0,Math.PI*2);ctx.fill();
+  ctx.globalCompositeOperation="destination-out";ctx.beginPath();ctx.arc(74,160,15,0,Math.PI*2);ctx.fill();
+  ctx.globalCompositeOperation="source-over";
+  const texture=new THREE.CanvasTexture(canvas);texture.colorSpace=THREE.SRGBColorSpace;texture.anisotropy=4;
+  return texture;
+}
+function addHangingBanner(parent,x,y,z,side,materials,top,bottom){
+  const banner=new THREE.Group();banner.name="EntranceCeremonialBanner";
+  banner.position.set(x,y,z);parent.add(banner);
+  const rod=addMesh(banner,new THREE.CylinderGeometry(0.035,0.035,0.92,10),materials.gold,[0,0,0],null,false,false);
+  rod.rotation.z=Math.PI/2;
+  [-0.48,0.48].forEach(px=>addMesh(banner,new THREE.OctahedronGeometry(0.07,1),materials.crystal,[px,0,0],[0.72,1.3,0.72],false,false));
+  const clothGeometry=new THREE.PlaneGeometry(0.72,1.55,8,14);
+  const pos=clothGeometry.attributes.position;
+  for(let i=0;i<pos.count;i++){
+    const px=pos.getX(i),py=pos.getY(i);
+    pos.setZ(i,Math.sin((py+0.78)*3.1+side)*0.045*(0.4+Math.abs(px)));
+    if(py<-0.7)pos.setY(i,py+Math.abs(px)*0.22); // swallow-tail hem
+  }
+  clothGeometry.computeVertexNormals();
+  const clothMaterial=new THREE.MeshPhysicalMaterial({
+    map:makeBannerTexture(top,bottom,"#e8cb91"),roughness:0.72,metalness:0.04,
+    sheen:0.7,sheenColor:new THREE.Color(0xc8b8ee),side:THREE.DoubleSide
+  });
+  addMesh(banner,clothGeometry,clothMaterial,[0,-0.82,0.02],null,false,false);
+  return banner;
+}
+function addLanternString(parent,from,to,count,materials,sag=0.42){
+  const group=new THREE.Group();group.name="WarmLanternString";parent.add(group);
+  const points=[];
+  for(let i=0;i<=24;i++){
+    const t=i/24;
+    points.push(new THREE.Vector3(
+      from[0]+(to[0]-from[0])*t,
+      from[1]+(to[1]-from[1])*t-Math.sin(t*Math.PI)*sag,
+      from[2]+(to[2]-from[2])*t
+    ));
+  }
+  addMesh(group,new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points),36,0.014,6,false),
+    materials.silverMetal,null,null,false,false);
+  const bulbGeometry=new THREE.SphereGeometry(0.085,14,10);
+  const capGeometry=new THREE.CylinderGeometry(0.035,0.05,0.055,8);
+  for(let i=1;i<count;i++){
+    const point=points[Math.round(i/count*24)];
+    addMesh(group,capGeometry,materials.gold,[point.x,point.y-0.045,point.z],null,false,false);
+    const bulb=addMesh(group,bulbGeometry,materials.lampGlow,[point.x,point.y-0.16,point.z],[0.82,1.18,0.82],false,false);
+    bulb.name="LanternStringBulb";
+  }
+  return group;
+}
+function addFlowerPlanter(parent,x,y,z,scale,materials,accentMaterial){
+  const planter=new THREE.Group();planter.name="MoonflowerPlanter";
+  planter.position.set(x,y,z);planter.scale.setScalar(scale);parent.add(planter);
+  const potProfile=[new THREE.Vector2(0.16,0),new THREE.Vector2(0.34,0.04),new THREE.Vector2(0.4,0.3),new THREE.Vector2(0.46,0.42),new THREE.Vector2(0.42,0.5)];
+  addMesh(planter,new THREE.LatheGeometry(potProfile,24),materials.darkStone,[0,0,0]);
+  const rim=addMesh(planter,new THREE.TorusGeometry(0.44,0.035,8,36),materials.gold,[0,0.5,0],null,false,false);
+  rim.rotation.x=Math.PI/2;
+  addMesh(planter,new THREE.CylinderGeometry(0.4,0.4,0.05,24),materials.wood,[0,0.5,0],null,false,false);
+  for(let i=0;i<7;i++){
+    const a=i/7*Math.PI*2,r=i?0.24:0;
+    const leaf=addMesh(planter,new THREE.SphereGeometry(0.17,14,10),i%2?materials.foliageB:materials.foliageA,
+      [Math.cos(a)*r,0.66+(i%3)*0.05,Math.sin(a)*r],[1.15,0.62,1.15],false,false);
+    leaf.rotation.y=a;
+    if(i%2===0)addMesh(planter,new THREE.OctahedronGeometry(0.055,1),accentMaterial||materials.lampGlow,
+      [Math.cos(a)*0.3,0.82,Math.sin(a)*0.3],[0.8,1.25,0.8],false,false);
+  }
+  return planter;
+}
+function makeRadialPlazaTexture(){
+  const size=1024,canvas=document.createElement("canvas");canvas.width=canvas.height=size;
+  const ctx=canvas.getContext("2d");if(!ctx)return null;
+  const c=size/2,seed=(x,y)=>Math.abs(Math.sin(x*127.1+y*311.7)*43758.5453)%1;
+  ctx.fillStyle="#3d3c5e";ctx.fillRect(0,0,size,size);
+  const rings=9,sectors=36;
+  for(let ring=0;ring<rings;ring++){
+    const r0=ring/rings*c,r1=(ring+1)/rings*c;
+    for(let sec=0;sec<sectors;sec++){
+      const a0=sec/sectors*Math.PI*2+(ring%2?Math.PI/sectors:0),a1=a0+Math.PI*2/sectors;
+      const light=0.88+seed(ring,sec)*0.24;
+      ctx.fillStyle=`rgb(${Math.round(74*light)},${Math.round(72*light)},${Math.round(112*light)})`;
+      ctx.beginPath();ctx.arc(c,c,r1,a0,a1);ctx.arc(c,c,r0,a1,a0,true);ctx.closePath();ctx.fill();
+      ctx.strokeStyle="rgba(16,14,38,0.55)";ctx.lineWidth=3;ctx.stroke();
+      ctx.strokeStyle="rgba(226,215,255,0.13)";ctx.lineWidth=1;
+      ctx.beginPath();ctx.arc(c,c,r1-3,a0+0.012,a1-0.012);ctx.stroke();
+      if(seed(sec,ring+9)>0.82){
+        const a=(a0+a1)/2,r=(r0+r1)/2;
+        ctx.fillStyle="rgba(232,203,145,0.5)";
+        ctx.save();ctx.translate(c+Math.cos(a)*r,c+Math.sin(a)*r);ctx.rotate(a);
+        ctx.fillRect(-7,-1.5,14,3);ctx.fillRect(-1.5,-7,3,14);ctx.restore();
+      }
+    }
+  }
+  [0.24,0.47,0.74,0.985].forEach((f,i)=>{
+    ctx.strokeStyle=i%2?"rgba(232,203,145,0.75)":"rgba(196,185,223,0.55)";
+    ctx.lineWidth=i===3?7:4;ctx.beginPath();ctx.arc(c,c,c*f,0,Math.PI*2);ctx.stroke();
+  });
+  for(let i=0;i<2600;i++){
+    ctx.fillStyle=seed(i,3)>0.5?"rgba(255,255,255,0.05)":"rgba(8,8,24,0.07)";
+    ctx.fillRect(seed(i,5)*size,seed(i,11)*size,2,2);
+  }
+  const texture=new THREE.CanvasTexture(canvas);texture.colorSpace=THREE.SRGBColorSpace;texture.anisotropy=8;
+  return texture;
+}
+function makeFabricTexture(motif,accentCss){
+  const size=256,canvas=document.createElement("canvas");canvas.width=canvas.height=size;
+  const ctx=canvas.getContext("2d");if(!ctx)return null;
+  ctx.fillStyle="#f4f1fa";ctx.fillRect(0,0,size,size);
+  ctx.strokeStyle="rgba(70,60,110,0.10)";ctx.lineWidth=1;
+  for(let i=0;i<size;i+=4){ctx.beginPath();ctx.moveTo(i,0);ctx.lineTo(i,size);ctx.stroke();
+    ctx.beginPath();ctx.moveTo(0,i);ctx.lineTo(size,i);ctx.stroke();}
+  ctx.strokeStyle=accentCss;ctx.fillStyle=accentCss;ctx.globalAlpha=0.34;ctx.lineWidth=2;
+  const star=(x,y,r)=>{ctx.beginPath();for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,rr=i%2?r*0.45:r;
+    const px=x+Math.cos(a)*rr,py=y+Math.sin(a)*rr;i?ctx.lineTo(px,py):ctx.moveTo(px,py);}ctx.closePath();ctx.fill();};
+  for(let row=0;row<4;row++)for(let col=0;col<4;col++){
+    const x=32+col*64+(row%2?16:-8),y=32+row*64;
+    if(motif==="moon"){ctx.beginPath();ctx.arc(x,y,13,0,Math.PI*2);ctx.fill();
+      ctx.globalCompositeOperation="destination-out";ctx.beginPath();ctx.arc(x+6,y-4,11,0,Math.PI*2);ctx.fill();
+      ctx.globalCompositeOperation="source-over";star(x+16,y+12,6);}
+    else if(motif==="wave"){ctx.beginPath();ctx.arc(x,y,15,Math.PI*0.1,Math.PI*0.95);ctx.stroke();
+      ctx.beginPath();ctx.arc(x,y+8,10,Math.PI*0.1,Math.PI*0.95);ctx.stroke();star(x,y-12,5);}
+    else if(motif==="crystal"){ctx.beginPath();ctx.moveTo(x,y-16);ctx.lineTo(x+10,y);ctx.lineTo(x,y+16);ctx.lineTo(x-10,y);ctx.closePath();ctx.stroke();
+      ctx.beginPath();ctx.moveTo(x-10,y);ctx.lineTo(x+10,y);ctx.stroke();}
+    else if(motif==="laurel"){[-1,1].forEach(side=>{for(let k=0;k<4;k++){ctx.save();
+      ctx.translate(x+side*(6+k*3),y+12-k*8);ctx.rotate(side*0.7);ctx.beginPath();
+      ctx.ellipse(0,0,4,9,0,0,Math.PI*2);ctx.fill();ctx.restore();}});star(x,y-14,6);}
+    else if(motif==="shield"){ctx.beginPath();ctx.moveTo(x,y-15);ctx.lineTo(x+12,y-8);ctx.lineTo(x+12,y+4);
+      ctx.quadraticCurveTo(x+12,y+13,x,y+17);ctx.quadraticCurveTo(x-12,y+13,x-12,y+4);ctx.lineTo(x-12,y-8);ctx.closePath();ctx.stroke();star(x,y,6);}
+    else star(x,y,11);
+  }
+  ctx.globalAlpha=1;
+  const texture=new THREE.CanvasTexture(canvas);texture.colorSpace=THREE.SRGBColorSpace;
+  texture.wrapS=texture.wrapT=THREE.RepeatWrapping;texture.repeat.set(3,2);texture.anisotropy=4;
+  return texture;
+}
+function animatePlayerWalk(player,delta,moving,speedFactor=1){
+  const limbs=player&&player.userData&&player.userData.limbs;
+  if(!limbs)return;
+  const target=moving?1:0;
+  const current=player.userData.walkAmount||0;
+  const amount=current+(target-current)*Math.min(1,delta*9);
+  player.userData.walkAmount=amount;
+  if(moving)player.userData.walkPhase=(player.userData.walkPhase||0)+delta*8.4*speedFactor;
+  const phase=player.userData.walkPhase||0,swing=Math.sin(phase)*amount;
+  limbs.armL.rotation.x=swing*0.58;limbs.armR.rotation.x=-swing*0.58;
+  limbs.legL.rotation.x=-swing*0.62;limbs.legR.rotation.x=swing*0.62;
+  limbs.armL.rotation.z=0.06+amount*0.03;limbs.armR.rotation.z=-0.06-amount*0.03;
+  if(player.userData.headRig)player.userData.headRig.rotation.z=Math.sin(phase)*0.028*amount;
+}
+
 function buildEntranceGate(scene,materials){
   const gate=new THREE.Group();gate.position.set(0,0.78,45.0);scene.add(gate);
   [-3.15,3.15].forEach((x,index)=>{
@@ -1760,6 +1930,14 @@ function buildEntranceGate(scene,materials){
     const light=new THREE.PointLight(PALETTE.gold,7,5,2);light.position.set(x,3.2,0.55);gate.add(light);
   });
   const crownLight=new THREE.PointLight(PALETTE.violet,12,8,2);crownLight.position.set(0,5.8,-0.1);gate.add(crownLight);
+  // Ceremonial dressing: banners, warm lantern strings and moonflower planters.
+  // Emissive bulbs only -- no additional real lights, walkway stays fully open.
+  addHangingBanner(gate,-3.15,3.55,0.52,-1,materials,"#3b2f6e","#1d1a42");
+  addHangingBanner(gate,3.15,3.55,0.52,1,materials,"#274a72","#17263f");
+  addLanternString(gate,[-3.15,3.95,0.42],[-0.35,6.05,0.3],7,materials,0.34);
+  addLanternString(gate,[3.15,3.95,0.42],[0.35,6.05,0.3],7,materials,0.34);
+  addFlowerPlanter(gate,-4.95,0.02,0.72,1.05,materials,materials.lampGlow);
+  addFlowerPlanter(gate,4.95,0.02,0.72,1.05,materials,materials.crystal);
   // Sculpted side chapels and broad entry treads give the threshold a ceremonial scale.
   [-1,1].forEach(side=>{
     const wing=new THREE.Group();wing.position.set(side*4.18,0.12,-0.08);gate.add(wing);
@@ -1771,6 +1949,8 @@ function buildEntranceGate(scene,materials){
       makeWindow(wing,bx,0.79,0.3,0.27,0.62,materials.lampGlow);
       addMesh(wing,new THREE.BoxGeometry(0.035,0.68,0.08),materials.gold,[bx,0.77,0.36],null,false,false);
     }
+    const wingPanel=addMesh(wing,makeBeveledPanelGeometry(1.9,0.98,0.07,0.09),materials.darkStone,[0,0.74,0.27],null,false,false);
+    wingPanel.name="BeveledEntranceWingPanel";
     addTower(wing,0,0,1.42,2.25,0.34,materials,true);
     addMesh(wing,new THREE.BoxGeometry(2.34,0.11,0.72),materials.darkStone,[0,0.12,0],null,false,false);
   });
@@ -1869,12 +2049,23 @@ function buildTicketBooth(scene,materials,x,z){
   const sign=makeLabelSprite({title:"星夢入園票亭",subtitle:"STARDREAM TICKETS · PARK GUIDE"});
   if(sign){sign.position.set(0,4.05,0.44);sign.scale.set(4.25,1.12,1);booth.add(sign)}
 
+  // Lantern ring under the eave, flower boxes and velvet queue ropes.
+  for(let i=0;i<8;i++){
+    const a0=i/8*Math.PI*2,a1=(i+1)/8*Math.PI*2,r=1.52;
+    addLanternString(booth,[Math.cos(a0)*r,2.12,Math.sin(a0)*r],[Math.cos(a1)*r,2.12,Math.sin(a1)*r],3,materials,0.13);
+  }
+  [-0.85,0.85].forEach(x=>addFlowerPlanter(booth,x,0.28,1.62,0.62,materials,materials.lampGlow));
   // Four low queue posts preserve the original approach area without blocking the route.
   [-1.62,-0.54,0.54,1.62].forEach((xp,index)=>{
     const post=new THREE.Group();post.position.set(xp,0.1,2.05);booth.add(post);
     addMesh(post,new THREE.CylinderGeometry(0.08,0.12,0.62,10),materials.silverMetal,[0,0.31,0]);
     addMesh(post,new THREE.CylinderGeometry(0.17,0.17,0.09,10),materials.gold,[0,0.62,0]);
     addMesh(post,new THREE.OctahedronGeometry(0.07,1),materials.crystal,[0,0.75,0],[0.72,1.25,0.72],null,false,false);
+  });
+  const ropeMaterial=new THREE.MeshPhysicalMaterial({color:0x5b3f7d,roughness:0.66,metalness:0.05,sheen:0.8,sheenColor:new THREE.Color(0xc8b8ee)});
+  [-1.62,-0.54,0.54].forEach(x=>{
+    const ropePoints=[new THREE.Vector3(x,0.72,2.05),new THREE.Vector3(x+0.54,0.52,2.05),new THREE.Vector3(x+1.08,0.72,2.05)];
+    addMesh(booth,new THREE.TubeGeometry(new THREE.CatmullRomCurve3(ropePoints),20,0.032,8,false),ropeMaterial,null,null,false,false);
   });
   return booth;
 }
@@ -2638,6 +2829,8 @@ function buildEnvironment(scene) {
   edgeRail.add(postInstances,capInstances);
 
   const pavingMaterials=[makeMaterial(0x4c4d78,0.86,0.12),makeMaterial(0x55547f,0.84,0.14)];
+  applyPattern(pavingMaterials[0],"paving","#4c4d78","rgba(18,16,42,0.4)","#ddc89b",3.2,3.2);
+  applyPattern(pavingMaterials[1],"paving","#55547f","rgba(20,18,46,0.36)","#c9b9eb",3.2,3.2);
   for(let i=0;i<24;i++){
     const start=(i/24)*Math.PI*2;
     const tile=addMesh(island,new THREE.RingGeometry(3.4,12.2,28,1,start,Math.PI/12),pavingMaterials[i%2],[0,0.755,0],null,false,true);
@@ -2889,7 +3082,23 @@ function buildEnvironment(scene) {
     return arch;
   }
 
-  addDistrictPlaza(0,0,12.8);addDistrictPlaza(-21.5,0.7,7.1);
+  addDistrictPlaza(0,0,12.8);
+  // Flush radial star-stone medallion: hand-laid rings read at walking height
+  // without raising the plaza surface or narrowing any route.
+  const radialTexture=makeRadialPlazaTexture();
+  if(radialTexture){
+    const medallion=new THREE.Mesh(new THREE.CircleGeometry(12.55,96),
+      new THREE.MeshPhysicalMaterial({map:radialTexture,roughness:0.62,metalness:0.16,clearcoat:0.42,clearcoatRoughness:0.3,polygonOffset:true,polygonOffsetFactor:-1}));
+    medallion.name="RadialStarStonePlaza";
+    medallion.rotation.x=-Math.PI/2;medallion.position.set(0,0.872,0);
+    medallion.receiveShadow=true;medallion.renderOrder=1;
+    island.add(medallion);
+  }
+  // Low moonflower planters ring the plaza edge, clear of every walkway mouth.
+  [0.42,1.15,1.99,2.72,3.56,4.29,5.13,5.86].forEach((angle,index)=>{
+    addFlowerPlanter(island,Math.sin(angle)*13.6,0.78,Math.cos(angle)*13.6,0.95,materials,
+      index%2?materials.crystal:materials.lampGlow);
+  });addDistrictPlaza(-21.5,0.7,7.1);
   addDistrictPlaza(-13,-11.5,5.4);addDistrictPlaza(13,-10,5.4);
   addDistrictPlaza(18,9,6.3);addDistrictPlaza(-19,-8,6.3);
   addDistrictPlaza(-25,-19,7.0);addDistrictPlaza(25,-17,7.0);addDistrictPlaza(0,31,6.2);
@@ -3295,12 +3504,12 @@ function disposeWorld(world) {
 
 function buildPlayer(scene,avatarId="wanderer",customization={}){
   const styles={
-    wanderer:{robe:0x30466f,mantle:0x6556a2,metal:0x8cbcd8},
-    "moon-priestess":{robe:0x7770a7,mantle:0x9b91cf,metal:0xa7d9ed},
-    "nebula-prince":{robe:0x265c73,mantle:0x4f75a5,metal:0x8be0db},
-    "crystal-witch":{robe:0x593d75,mantle:0x34234f,metal:0xc7a6ef},
-    "astral-knight":{robe:0x536a86,mantle:0x273a59,metal:0xdce6f5},
-    "celestial-guardian":{robe:0xe0d9c8,mantle:0x8b7ab7,metal:0xf1e8ff}
+    wanderer:{robe:0x30466f,mantle:0x6556a2,metal:0x8cbcd8,motif:"star",silhouette:"asymmetric-traveller"},
+    "moon-priestess":{robe:0x7770a7,mantle:0x9b91cf,metal:0xa7d9ed,motif:"moon",silhouette:"veiled-petal"},
+    "nebula-prince":{robe:0x265c73,mantle:0x4f75a5,metal:0x8be0db,motif:"wave",silhouette:"tailcoat-epaulette"},
+    "crystal-witch":{robe:0x593d75,mantle:0x34234f,metal:0xc7a6ef,motif:"crystal",silhouette:"asymmetric-crystal"},
+    "astral-knight":{robe:0x536a86,mantle:0x273a59,metal:0xdce6f5,motif:"shield",silhouette:"plated-greave"},
+    "celestial-guardian":{robe:0xe0d9c8,mantle:0x8b7ab7,metal:0xf1e8ff,motif:"laurel",silhouette:"laurel-stole"}
   };
   const types=["wanderer","mage","knight","priest","guardian"];
   const hairStyles=["long","short","twin","hood"];
@@ -3319,8 +3528,10 @@ function buildPlayer(scene,avatarId="wanderer",customization={}){
   const hex=value=>parseInt(String(value).replace("#",""),16);
   const player=new THREE.Group();player.name="StarryDreamlandPlayer";
   player.userData.avatarId=avatarId;player.userData.avatarType=avatarType;player.userData.appearance=appearance;
-  const robe=new THREE.MeshPhysicalMaterial({color:style.robe,roughness:0.48,metalness:0.12,clearcoat:0.48,clearcoatRoughness:0.24,sheen:0.62,sheenColor:new THREE.Color(0x9f9acb),sheenRoughness:0.72});
-  const mantle=new THREE.MeshPhysicalMaterial({color:style.mantle,roughness:0.42,metalness:0.1,clearcoat:0.56,clearcoatRoughness:0.2,sheen:0.78,sheenColor:new THREE.Color(0xc8b8ee),sheenRoughness:0.66});
+  const fabricTexture=typeof makeFabricTexture==="function"?makeFabricTexture(style.motif,appearance.accentColor):null;
+  const robe=new THREE.MeshPhysicalMaterial({color:style.robe,map:fabricTexture,roughness:0.48,metalness:0.12,clearcoat:0.48,clearcoatRoughness:0.24,sheen:0.62,sheenColor:new THREE.Color(0x9f9acb),sheenRoughness:0.72});
+  const mantle=new THREE.MeshPhysicalMaterial({color:style.mantle,map:fabricTexture,roughness:0.42,metalness:0.1,clearcoat:0.56,clearcoatRoughness:0.2,sheen:0.78,sheenColor:new THREE.Color(0xc8b8ee),sheenRoughness:0.66});
+  player.userData.outfitMotif=style.motif;player.userData.outfitSilhouette=style.silhouette;
   const trim=makeMaterial(hex(appearance.accentColor),0.2,0.82,{clearcoat:1});
   const hair=makeMaterial(hex(appearance.hairColor),0.5,0.08);
   const hairHighlight=makeMaterial(hex(appearance.hairColor),0.28,0.1,{clearcoat:0.92,clearcoatRoughness:0.12});
@@ -3336,6 +3547,7 @@ function buildPlayer(scene,avatarId="wanderer",customization={}){
   const coutureGold=makeMaterial(0xe8cb91,0.24,0.62,{clearcoat:0.9,clearcoatRoughness:0.12});
   const coutureSilver=makeMaterial(0xdce4f4,0.24,0.54,{clearcoat:0.88,clearcoatRoughness:0.14});
   const coutureGem=new THREE.MeshPhysicalMaterial({color:hex(appearance.accentColor),emissive:hex(appearance.accentColor),emissiveIntensity:0.22,roughness:0.12,metalness:0.2,clearcoat:1,clearcoatRoughness:0.04,ior:1.46,thickness:0.45});
+  const panelGeometry=(w,h,d,r)=>typeof makeBeveledPanelGeometry==="function"?makeBeveledPanelGeometry(w,h,d,r):new THREE.BoxGeometry(w,h,d);
 
   // Tailored robe, layered mantle and a gemstone clasp.
   // Sculpted couture silhouette: a softly tailored waist flowing into a layered bell-shaped hem.
@@ -3472,29 +3684,39 @@ function buildPlayer(scene,avatarId="wanderer",customization={}){
     addMesh(player,new THREE.OctahedronGeometry(0.045,0),coutureGem,[side*0.22,0.2,0.02],[0.8,1.4,0.8],null,false,false);
   });
 
-  // Boots, anatomically connected sleeves, gloves and decorative arm cuffs.
-  [-0.19,0.19].forEach(x=>{
-    addMesh(player,new THREE.CylinderGeometry(0.105,0.13,0.31,14),shadow,[x,0.19,0.02]);
-    addMesh(player,new THREE.TorusGeometry(0.11,0.025,6,22),trim,[x,0.31,0.02]);
-    addMesh(player,new THREE.SphereGeometry(0.09,14,10),metal,[x,0.115,0.105],[0.94,0.52,1.25],false,false);
-    const bootPiping=addMesh(player,new THREE.TorusGeometry(0.083,0.012,6,22),coutureGold,[x,0.18,0.105]);
+  // Articulated limb rigs: shoulder/hip pivots drive the walk cycle for the
+  // local player, remote players and the wardrobe preview alike.
+  const limbs={};
+  [-1,1].forEach(side=>{
+    const leg=new THREE.Group();leg.name=side<0?"PlayerLegL":"PlayerLegR";
+    leg.position.set(side*0.19,0.36,0.02);player.add(leg);
+    addMesh(leg,new THREE.CylinderGeometry(0.088,0.105,0.2,14),robe,[0,-0.08,0]);
+    addMesh(leg,new THREE.CylinderGeometry(0.105,0.13,0.31,14),shadow,[0,-0.17,0]);
+    const bootCuff=addMesh(leg,new THREE.TorusGeometry(0.11,0.025,6,22),trim,[0,-0.05,0]);
+    bootCuff.rotation.x=Math.PI/2;
+    addMesh(leg,new THREE.SphereGeometry(0.09,14,10),metal,[0,-0.245,0.085],[0.94,0.52,1.25],false,false);
+    const bootPiping=addMesh(leg,new THREE.TorusGeometry(0.083,0.012,6,22),coutureGold,[0,-0.18,0.085]);
     bootPiping.rotation.x=Math.PI/2;
-    const sleeve=addMesh(player,new THREE.CylinderGeometry(0.082,0.12,0.37,18,2),mantle,[x*1.66,0.91,0.025]);
-    sleeve.rotation.z=x<0?0.13:-0.13;
-    const sleeveBand=addMesh(player,new THREE.TorusGeometry(0.092,0.018,6,24),coutureGold,[x*1.78,0.79,0.04]);
+    const arm=new THREE.Group();arm.name=side<0?"PlayerArmL":"PlayerArmR";
+    arm.position.set(side*0.315,1.06,0.025);arm.rotation.z=side*-0.06;player.add(arm);
+    addMesh(arm,new THREE.SphereGeometry(0.13,16,12),robe,[side*-0.02,-0.03,-0.025],[1,0.86,0.92]);
+    const sleeve=addMesh(arm,new THREE.CylinderGeometry(0.082,0.12,0.37,18,2),mantle,[0,-0.15,0]);
+    sleeve.rotation.z=side*-0.05;
+    const sleeveBand=addMesh(arm,new THREE.TorusGeometry(0.092,0.018,6,24),coutureGold,[side*0.023,-0.27,0.015]);
     sleeveBand.rotation.x=Math.PI/2;
-    addMesh(player,new THREE.SphereGeometry(0.13,16,12),robe,[x*1.55,1.03,0],[1,0.86,0.92]);
-    addMesh(player,new THREE.SphereGeometry(0.09,14,10),skin,[x*1.78,0.76,0.06]);
-    const cuff=addMesh(player,new THREE.TorusGeometry(0.095,0.022,6,20),metal,[x*1.78,0.82,0.06]);
+    addMesh(arm,new THREE.SphereGeometry(0.085,14,10),skin,[side*0.023,-0.315,0.035],[0.92,1.08,0.92]);
+    const cuff=addMesh(arm,new THREE.TorusGeometry(0.095,0.022,6,20),metal,[side*0.023,-0.24,0.035]);
     cuff.rotation.x=Math.PI/2;
+    if(side<0){limbs.legL=leg;limbs.armL=arm;}else{limbs.legR=leg;limbs.armR=arm;}
   });
+  player.userData.limbs=limbs;player.userData.walkAmount=0;
   // Keep facial features, hair and neck in one scaled rig. Slightly smaller head proportions
   // move the avatar away from a toy-like silhouette while preserving all customization coordinates.
   const headRig=new THREE.Group();
   const headScale=0.86;
   headRig.scale.setScalar(headScale);
   headRig.position.set(0,1.45*(1-headScale),0.025*(1-headScale));
-  player.add(headRig);
+  player.add(headRig);player.userData.headRig=headRig;
   let hairStrandCount=0;
   let faceLashCount=0;
   const addHairStrand=(points,radius=0.012,material=hairHighlight)=>{
@@ -3753,6 +3975,105 @@ function buildPlayer(scene,avatarId="wanderer",customization={}){
     addMesh(player,new THREE.TorusGeometry(0.14,0.024,6,22),trim,[-0.37,0.76,-0.09]);
   }
 
+
+  // Outfit silhouette layer: each selectable costume gets its own cut and
+  // accessories on top of the shared archetype, without touching saved data.
+  const outfitId=styles[avatarId]?avatarId:"wanderer";
+  if(outfitId==="wanderer"){
+    curveLine([[-0.2,1.14,0.2],[-0.05,0.98,0.27],[0.12,0.82,0.26],[0.24,0.68,0.16]],coutureGold,0.028);
+    const capelet=addMesh(player,new THREE.ConeGeometry(0.24,0.42,14,1,true),mantle,[-0.3,0.98,-0.08],[1,1,0.62]);
+    capelet.rotation.z=0.24;capelet.userData.animeOutline=true;
+    const mapTube=addMesh(player,new THREE.CylinderGeometry(0.055,0.055,0.52,12),coutureSilver,[0.24,0.86,-0.24]);
+    mapTube.rotation.z=0.5;
+    addMesh(player,new THREE.OctahedronGeometry(0.05,1),coutureGem,[0.36,1.08,-0.24],[0.72,1.25,0.72],false,false);
+  }else if(outfitId==="moon-priestess"){
+    const veilMaterial=new THREE.MeshPhysicalMaterial({color:0xd9d2f2,roughness:0.5,metalness:0.05,transparent:true,opacity:0.55,side:THREE.DoubleSide,sheen:0.9,sheenColor:new THREE.Color(0xffffff)});
+    [-1,1].forEach(side=>{
+      const veilShape=new THREE.Shape();veilShape.moveTo(0,0);
+      veilShape.quadraticCurveTo(side*0.16,-0.3,side*0.13,-0.78);
+      veilShape.quadraticCurveTo(side*0.02,-0.95,-side*0.05,-0.8);
+      veilShape.quadraticCurveTo(-side*0.04,-0.35,0,0);
+      const veil=addMesh(player,new THREE.ExtrudeGeometry(veilShape,{depth:0.012,bevelEnabled:false,curveSegments:12}),
+        veilMaterial,[side*0.2,1.52,-0.2],null,false,false);
+      veil.rotation.y=side*0.18;
+    });
+    for(let petal=0;petal<10;petal++){
+      const a=petal/10*Math.PI*2;
+      const petalMesh=addMesh(player,new THREE.ConeGeometry(0.11,0.34,8),petal%2?mantle:robe,
+        [Math.sin(a)*0.47,0.34,Math.cos(a)*0.47],[1,1,0.42],false,false);
+      petalMesh.rotation.set(Math.cos(a)*0.5,a,-Math.sin(a)*0.5);
+    }
+    const crescentBrooch=addMesh(player,new THREE.TorusGeometry(0.085,0.022,7,28,Math.PI*1.35),coutureSilver,[0,1.02,0.3],null,false,false);
+    crescentBrooch.rotation.z=Math.PI*0.82;
+  }else if(outfitId==="nebula-prince"){
+    const collar=addMesh(player,new THREE.CylinderGeometry(0.21,0.27,0.24,20,1,true),mantle,[0,1.3,-0.03]);
+    collar.rotation.x=-0.12;collar.userData.animeOutline=true;
+    [-1,1].forEach(side=>{
+      addMesh(player,new THREE.SphereGeometry(0.15,16,10),metal,[side*0.31,1.14,0],[1.25,0.5,1.05]);
+      for(let fringe=0;fringe<5;fringe++)
+        addMesh(player,new THREE.CylinderGeometry(0.012,0.012,0.13,6),coutureGold,
+          [side*(0.22+fringe*0.045),1.02,0.1],null,false,false);
+      const tailShape=new THREE.Shape();tailShape.moveTo(0,0);
+      tailShape.lineTo(side*0.2,-0.06);tailShape.lineTo(side*0.16,-0.72);tailShape.lineTo(side*0.02,-0.58);tailShape.closePath();
+      const tail=addMesh(player,new THREE.ExtrudeGeometry(tailShape,{depth:0.03,bevelEnabled:true,bevelSize:0.01,bevelThickness:0.01}),
+        robe,[side*0.06,0.86,-0.3],null,false,false);
+      tail.rotation.x=0.06;
+    });
+    curveLine([[0.22,1.12,0.18],[0.05,0.94,0.27],[-0.14,0.76,0.24]],trim,0.034);
+  }else if(outfitId==="crystal-witch"){
+    const skirtOverlay=addMesh(player,new THREE.ConeGeometry(0.52,0.72,18,1,true),mantle,[0.06,0.52,-0.04],[1,1,0.94]);
+    skirtOverlay.rotation.z=0.09;skirtOverlay.userData.animeOutline=true;
+    for(let shard=0;shard<7;shard++){
+      const a=shard/7*Math.PI*2;
+      const crystal=addMesh(player,new THREE.OctahedronGeometry(0.055,1),coutureGem,
+        [Math.sin(a)*0.5,0.3+(shard%2)*0.07,Math.cos(a)*0.5],[0.65,1.7,0.65],false,false);
+      crystal.rotation.z=Math.sin(a)*0.35;
+    }
+    [-1,1].forEach(side=>{
+      const lace=addMesh(side<0?limbs.armL:limbs.armR,new THREE.ConeGeometry(0.15,0.2,14,1,true),mantle,
+        [side*0.023,-0.22,0.03],null,false,false);
+      lace.rotation.x=Math.PI;
+    });
+    const hatBand=addMesh(headRig,new THREE.TorusGeometry(0.3,0.03,7,32),coutureGem,[0,1.82,0],null,false,false);
+    hatBand.rotation.x=Math.PI/2;
+  }else if(outfitId==="astral-knight"){
+    const breastplate=addMesh(player,panelGeometry(0.42,0.5,0.09,0.14),metal,[0,0.98,0.17]);
+    breastplate.rotation.x=-0.08;breastplate.userData.animeOutline=true;
+    curveLine([[0,1.2,0.28],[0,0.98,0.3],[0,0.78,0.27]],coutureGold,0.014);
+    [-1,1].forEach(side=>{
+      for(let plate=0;plate<3;plate++)
+        addMesh(player,new THREE.SphereGeometry(0.17-plate*0.025,16,10),plate%2?trim:metal,
+          [side*(0.3+plate*0.035),1.13-plate*0.07,0],[1.15,0.52,1.05]);
+      const greave=addMesh(side<0?limbs.legL:limbs.legR,panelGeometry(0.15,0.3,0.045,0.05),metal,[0,-0.16,0.1],null,false,false);
+      greave.rotation.x=0.05;
+    });
+    const sword=new THREE.Group();sword.position.set(0.38,0.78,-0.05);sword.rotation.z=0.42;player.add(sword);
+    addMesh(sword,new THREE.CylinderGeometry(0.028,0.034,0.2,10),shadow,[0,0.16,0]);
+    addMesh(sword,new THREE.BoxGeometry(0.24,0.035,0.05),coutureGold,[0,0.05,0],null,false,false);
+    const bladeShape=new THREE.Shape();bladeShape.moveTo(-0.045,0);bladeShape.lineTo(0.045,0);
+    bladeShape.lineTo(0.02,-0.52);bladeShape.lineTo(0,-0.62);bladeShape.lineTo(-0.02,-0.52);bladeShape.closePath();
+    addMesh(sword,new THREE.ExtrudeGeometry(bladeShape,{depth:0.022,bevelEnabled:true,bevelSize:0.006,bevelThickness:0.006}),
+      coutureSilver,[0,0.03,-0.011],null,false,false);
+    addMesh(sword,new THREE.OctahedronGeometry(0.045,1),coutureGem,[0,0.29,0],[0.72,1.25,0.72],false,false);
+  }else if(outfitId==="celestial-guardian"){
+    [-1,1].forEach(side=>{
+      const stole=addMesh(player,new THREE.BoxGeometry(0.13,0.78,0.03),mantle,[side*0.16,0.72,0.25]);
+      stole.rotation.z=side*-0.05;
+      curveLine([[side*0.16,1.08,0.27],[side*0.17,0.72,0.28],[side*0.18,0.38,0.26]],coutureGold,0.01);
+      for(let leaf=0;leaf<5;leaf++){
+        const a=side*(0.35+leaf*0.24);
+        const laurel=addMesh(headRig,new THREE.ConeGeometry(0.035,0.13,7),coutureGold,
+          [Math.sin(a)*0.27,1.72+Math.cos(a)*0.1,0.1],null,false,false);
+        laurel.rotation.z=-a;
+      }
+      const wingPanel=addMesh(player,new THREE.ConeGeometry(0.2,0.85,10,1,true),robe,[side*0.34,0.82,-0.24],[1,1,0.4]);
+      wingPanel.rotation.z=side*0.38;wingPanel.userData.animeOutline=true;
+    });
+    const sunDisc=addMesh(player,new THREE.TorusGeometry(0.3,0.03,8,44),coutureGold,[0,1.28,-0.34],null,false,false);
+    sunDisc.name="GuardianSunDisc";
+    addMesh(player,new THREE.OctahedronGeometry(0.09,1),coutureGem,[0,1.28,-0.34],[0.72,1.3,0.5],false,false);
+  }
+
   // Batch 4: a refined traveller finish that preserves every saved appearance choice.
   const diademArc=new THREE.CatmullRomCurve3([
     new THREE.Vector3(-0.29,1.93,0.045),new THREE.Vector3(-0.2,2.08,0.06),
@@ -3766,16 +4087,18 @@ function buildPlayer(scene,avatarId="wanderer",customization={}){
     gem.rotation.z=(index-1)*0.16;
   });
   [-1,1].forEach(side=>{
-    const wrist=addMesh(player,new THREE.TorusGeometry(0.105,0.018,7,28),coutureGold,
-      [side*0.43,0.69,0.015],[1.0,1.0,0.82],false,false);
+    const arm=side<0?limbs.armL:limbs.armR,leg=side<0?limbs.legL:limbs.legR;
+    const wrist=addMesh(arm,new THREE.TorusGeometry(0.09,0.016,7,28),coutureGold,
+      [side*0.023,-0.285,0.035],[1.0,1.0,0.82],false,false);
     wrist.rotation.x=Math.PI/2;
-    addMesh(player,new THREE.OctahedronGeometry(0.042,1),coutureGem,
-      [side*0.43,0.72,0.105],[0.72,1.25,0.72],false,false);
-    const boot=addMesh(player,new THREE.SphereGeometry(0.16,16,12),coutureSilver,
-      [side*0.18,0.105,0.045],[1.1,0.48,1.45],false,false);
+    addMesh(arm,new THREE.OctahedronGeometry(0.042,1),coutureGem,
+      [side*0.023,-0.255,0.115],[0.72,1.25,0.72],false,false);
+    const boot=addMesh(leg,new THREE.SphereGeometry(0.16,16,12),coutureSilver,
+      [side*-0.01,-0.255,0.025],[1.1,0.48,1.45],false,false);
     boot.rotation.y=side*0.12;
-    addMesh(player,new THREE.TorusGeometry(0.13,0.014,6,24),coutureGold,
-      [side*0.18,0.16,0.045],[1.0,1.0,0.78],false,false);
+    const bootRing=addMesh(leg,new THREE.TorusGeometry(0.13,0.014,6,24),coutureGold,
+      [side*-0.01,-0.2,0.025],[1.0,1.0,0.78],false,false);
+    bootRing.rotation.x=Math.PI/2;
   });
   const floatingStar=addMesh(headRig,new THREE.OctahedronGeometry(0.105,1),trim,[0,2.34,0],null,false,false);
   const halo=addMesh(headRig,new THREE.TorusGeometry(0.49,0.028,8,44),metal,[0,2.21,0]);
@@ -4338,10 +4661,10 @@ function mount(host) {
         candidate=clampRadius(player.position.x,nextZ);
         if(!blockedAt(candidate.x,candidate.z))player.position.z=candidate.z;
         player.rotation.y=Math.atan2(move.x,move.z);
-        player.userData.walkPhase+=delta*9;
       }
+      animatePlayerWalk(player,delta,moving,world.keys.has("shift")||world.touchRun?1.35:1);
       const ground=surfaceAt(player.position.x,player.position.z);
-      const bob=moving?Math.abs(Math.sin(player.userData.walkPhase))*0.045:0;
+      const bob=Math.abs(Math.sin(player.userData.walkPhase||0))*0.045*(player.userData.walkAmount||0);
       player.position.y=THREE.MathUtils.lerp(player.position.y,ground-0.025+bob,Math.min(1,delta*12));
     }
     if(world.mountedRide){
@@ -4398,7 +4721,9 @@ function mount(host) {
     if(player.userData.chatBubble&&t>player.userData.chatBubbleUntil)clearChatBubble(player);
     world.otherPlayers.forEach(entry=>{
       if(entry.model.userData.chatBubble&&t>entry.model.userData.chatBubbleUntil)clearChatBubble(entry.model);
+      const remoteDistance=entry.model.position.distanceTo(entry.target);
       entry.model.position.lerp(entry.target,Math.min(1,delta*9));
+      animatePlayerWalk(entry.model,delta,remoteDistance>0.06,1);
       let angle=entry.targetYaw;
       const current=entry.model.rotation.y;
       angle=current+Math.atan2(Math.sin(angle-current),Math.cos(angle-current));
@@ -4549,6 +4874,7 @@ function mountAvatarPreview(host,options={}){
    preview.model.position.y=0.02+Math.sin(t*1.1)*0.025;
    if(preview.model.userData.halo)preview.model.userData.halo.rotation.z+=0.006;
    if(preview.model.userData.floatingStar)preview.model.userData.floatingStar.rotation.y+=0.012;
+   animatePlayerWalk(preview.model,0.016,false);
   }
   backHalo.rotation.z=Math.sin(t*0.28)*0.08;
   stars.forEach((star,i)=>{star.rotation.y+=0.008;star.position.y=0.02+Math.sin(t+i)*0.018});
