@@ -1,11 +1,12 @@
-## 2026-12-11：石材低對比礦物顏料暈染（候選）
+## 2026-12-11：石材低對比礦物顏料暈染（已正式發布）
 
-- 基準 main／最新已核實公開 SHA：`7910302f6c2f884bb7d8b87168cf08c082e9c02a`（owner push run #322 成功；公開 release 仍需本次更新後重新核對）。
-- 在既有手切石材 albedo／height canvas 的石塊剪裁區內，以固定 seed 生成少量不規則低對比礦物色暈；同一暈染輪廓在高度圖以極低透明度微調灰階，讓材質不再是每塊石頭僅有單一平面漸層。
-- 僅限 `kind === stone` 分支，保留 paving 規整度；不增加場景 mesh／draw call／燈光／外部素材／套件，生成數量固定且可重現。
-- 新增 `procedural-stone-chamfer.test.mjs` 靜態回歸斷言；候選 PR／CI／發布狀態待本次驗證後填寫。
-- 未改碰撞、移動、鏡頭、互動、玩法、帳號、Supabase 或玩家資料。無外部素材授權問題。
-- **驗收限制：** 程式結構測試不能替代 WebGL 材質視覺驗收；目前尚無桌機／手機橫向 screenshot 或 FPS 證據。
+- 基準 main／公開 SHA：`7910302f6c2f884bb7d8b87168cf08c082e9c02a`；前次 owner push run #322 成功。
+- 程式 PR #63（`feature/stone-pigment-wash-20261211`）base=main、draft=false、mergeable=true；最終候選 HEAD `da0c948ce35c430fe618a914840651f8293ad566`，合併前再次確認未變。PR validate run #324（ID `48701955267`）成功，Node tests **122 passed／0 failed**，`js/starry-3d.js`、Supabase Edge Function 與首頁 inline scripts 語法驗證成功。
+- PR #63 squash merge／owner main push SHA：`d7717f708f8919694211782e979de8d99626acde`。同一 main push run #325（ID `48701998360`）validate 與 Pages deploy 均成功。
+- Pages artifact ID `16482088162`，ZIP SHA-256 `0e81408f267eda6450dbec243a4cb2371f3d23fedd94f3f23d95bd3784fe4305`；已下載 ZIP、解開內部 `artifact.tar` 並核對 `release.json`：commit `d7717f708f8919694211782e979de8d99626acde`、published_at `2026-12-11T02:56:27Z`、ref `main`，與部署 SHA 相同。
+- 在既有 stone polygon clip 中加入每石塊固定 seed 的四個低對比不規則礦物 pigment wash；同輪廓同步寫入 albedo 與 height canvas，色彩透明度約 3.5–6%，高度微調透明度 5.5–6%。僅 stone 材質，paving 保持規整；不新增 mesh／draw call／燈光／外部素材／套件。
+- 新增石材 wash 回歸斷言；無碰撞、通行、鏡頭、操作、設施互動、玩法、帳號、Supabase、星塵、服裝所有權或玩家資料變更。AGENT.md 不需同步。
+- **實機驗收限制：** 未取得真實 WebGL screenshot、桌機／手機橫向 FPS 或材質視覺檢查；CI 僅證明語法／結構回歸與正式部署成功，不宣稱人工視覺驗收完成。上一個可回復公開 SHA：`7910302f6c2f884bb7d8b87168cf08c082e9c02a`。
 
 ## 2026-12-10：程序化石材手切倒角與高低層次（已正式發布）
 
