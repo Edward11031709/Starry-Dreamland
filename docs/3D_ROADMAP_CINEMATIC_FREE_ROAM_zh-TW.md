@@ -1,7 +1,8 @@
-### 2026-12-11 候選：石材低對比礦物顏料暈染
+### 2026-12-11：石材低對比礦物顏料暈染（已正式發布，SHA d7717f7）
 - 在手切石板既有 polygon clip 內加入 deterministic、低 alpha 不規則 pigment wash，色彩與 height canvas 使用同一形狀，改善程序化石材過度均勻的平面填色。
-- 僅 stone 材質，不影響規整步道 paving；固定四個小面積 wash／石塊，不新增幾何、draw call、燈光或外部資產。
-- 候選尚需 CI、PR 與正式部署核對；未有實機 WebGL 桌機／手機視覺驗收。
+- 僅 stone 材質，不影響規整步道 paving；每塊石頭固定四個小面積 wash，不新增幾何、draw call、燈光或外部資產。
+- PR #63 已合併；PR validate #324（122 passed／0 failed）及 owner Pages deploy #325 成功。artifact 的 release.json commit `d7717f708f8919694211782e979de8d99626acde` 已核對。
+- WebGL 桌機／手機橫向人工視覺與 FPS 尚未驗收。
 
 ## 2026-12-05：塔樓石造軸身微曲率（已發布，SHA d612984）
 
