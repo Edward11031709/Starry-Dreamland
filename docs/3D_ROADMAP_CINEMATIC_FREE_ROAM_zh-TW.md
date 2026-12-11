@@ -1,4 +1,9 @@
-### 2026-12-11 候選：石材低對比礦物顏料暈染\n- 在手切石板既有 polygon clip 內加入 deterministic、低 alpha 不規則 pigment wash，色彩與 height canvas 使用同一形狀，改善程序化石材過度均勻的平面填色。\n- 僅 stone 材質，不影響規整步道 paving；固定四個小面積 wash／石塊，不新增幾何、draw call、燈光或外部資產。\n- 候選尚需 CI、PR 與正式部署核對；未有實機 WebGL 桌機／手機視覺驗收。\n\n## 2026-12-05：塔樓石造軸身微曲率（已發布，SHA d612984）
+### 2026-12-11 候選：石材低對比礦物顏料暈染
+- 在手切石板既有 polygon clip 內加入 deterministic、低 alpha 不規則 pigment wash，色彩與 height canvas 使用同一形狀，改善程序化石材過度均勻的平面填色。
+- 僅 stone 材質，不影響規整步道 paving；固定四個小面積 wash／石塊，不新增幾何、draw call、燈光或外部資產。
+- 候選尚需 CI、PR 與正式部署核對；未有實機 WebGL 桌機／手機視覺驗收。
+
+## 2026-12-05：塔樓石造軸身微曲率（已發布，SHA d612984）
 
 - 既有塔樓 shaft 由直線 CylinderGeometry 改為共享 25 點 Lathe profile；底部半徑維持原值，加入不超過 1.5% 的細微 entasis，並向原頂端半徑平順收束，避免過度鼓脹或塑膠感。
 - 僅改外觀表面輪廓；塔身高度／座標、碰撞、玩家通行、攝影機及設施流程不變。

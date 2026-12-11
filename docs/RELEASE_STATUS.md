@@ -1,4 +1,13 @@
-## 2026-12-11：石材低對比礦物顏料暈染（候選）\n\n- 基準 main／最新已核實公開 SHA：`7910302f6c2f884bb7d8b87168cf08c082e9c02a`（owner push run #322 成功；公開 release 仍需本次更新後重新核對）。\n- 在既有手切石材 albedo／height canvas 的石塊剪裁區內，以固定 seed 生成少量不規則低對比礦物色暈；同一暈染輪廓在高度圖以極低透明度微調灰階，讓材質不再是每塊石頭僅有單一平面漸層。\n- 僅限 `kind === stone` 分支，保留 paving 規整度；不增加場景 mesh／draw call／燈光／外部素材／套件，生成數量固定且可重現。\n- 新增 `procedural-stone-chamfer.test.mjs` 靜態回歸斷言；候選 PR／CI／發布狀態待本次驗證後填寫。\n- 未改碰撞、移動、鏡頭、互動、玩法、帳號、Supabase 或玩家資料。無外部素材授權問題。\n- **驗收限制：** 程式結構測試不能替代 WebGL 材質視覺驗收；目前尚無桌機／手機橫向 screenshot 或 FPS 證據。\n\n## 2026-12-10：程序化石材手切倒角與高低層次（已正式發布）
+## 2026-12-11：石材低對比礦物顏料暈染（候選）
+
+- 基準 main／最新已核實公開 SHA：`7910302f6c2f884bb7d8b87168cf08c082e9c02a`（owner push run #322 成功；公開 release 仍需本次更新後重新核對）。
+- 在既有手切石材 albedo／height canvas 的石塊剪裁區內，以固定 seed 生成少量不規則低對比礦物色暈；同一暈染輪廓在高度圖以極低透明度微調灰階，讓材質不再是每塊石頭僅有單一平面漸層。
+- 僅限 `kind === stone` 分支，保留 paving 規整度；不增加場景 mesh／draw call／燈光／外部素材／套件，生成數量固定且可重現。
+- 新增 `procedural-stone-chamfer.test.mjs` 靜態回歸斷言；候選 PR／CI／發布狀態待本次驗證後填寫。
+- 未改碰撞、移動、鏡頭、互動、玩法、帳號、Supabase 或玩家資料。無外部素材授權問題。
+- **驗收限制：** 程式結構測試不能替代 WebGL 材質視覺驗收；目前尚無桌機／手機橫向 screenshot 或 FPS 證據。
+
+## 2026-12-10：程序化石材手切倒角與高低層次（已正式發布）
 
 - 基準 main／公開 SHA：`afa4801bf4205ca36df79a86b9994c9479c4fb56`；owner main-push Actions run #316（ID `48213906765`）validate／deploy 成功，前一 release.json published_at `2026-12-09T02:32:43Z`。
 - 程式 PR #61（`feature/hand-cut-stone-masonry-20261210`）base=main、draft=false、mergeable=true、ahead 6／behind 0；合併前核對 HEAD `61a27ddc1464513805b74e6984fc113d7a99a5cb`。PR validate run #319（ID `48455514611`）成功，Node tests **121 passed／0 failed**，js/starry-3d.js、首頁 inline script 與 Edge Function 語法驗證通過。首輪新增測試曾因 regex 字元未跳脫失敗（119 passed／1 failed），已改用字串斷言並由後續完整 CI 證實修正。
