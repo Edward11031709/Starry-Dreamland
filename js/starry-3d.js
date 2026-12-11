@@ -718,6 +718,30 @@ function createPbrSurfaceMaps(kind,base,seam,accent,repeatX=3,repeatY=3){
           color.fillStyle=tint(variation);color.fillRect(x+1,y+1,colW-2,rowH-2);
           color.fillStyle=block;color.fillRect(x+1,y+1,colW-2,rowH-2);
           color.restore();
+          // Subtle mineral pigment washes break the uniform procedural fill.
+          // Deterministic, clipped to each ashlar; no new geometry or texture assets.
+          color.save();traceStone(color);color.clip();
+          heightCtx.save();traceStone(heightCtx);heightCtx.clip();
+          for(let wash=0;wash<4;wash++){
+            const cx=x+12+seed(col+wash*3,row+83)*(colW-24);
+            const cy=y+10+seed(row+wash*5,col+89)*(rowH-20);
+            const rx=10+seed(wash+col,row+97)*24;
+            const ry=6+seed(wash+row,col+101)*15;
+            const washPoints=[];
+            for(let vertex=0;vertex<7;vertex++){
+              const angle=vertex/7*Math.PI*2;
+              const irregular=0.72+seed(wash+vertex,col+row+107)*0.48;
+              washPoints.push([cx+Math.cos(angle)*rx*irregular,cy+Math.sin(angle)*ry*irregular]);
+            }
+            const traceWash=target=>{
+              target.beginPath();target.moveTo(washPoints[0][0],washPoints[0][1]);
+              for(let vertex=1;vertex<washPoints.length;vertex++)target.lineTo(washPoints[vertex][0],washPoints[vertex][1]);
+              target.closePath();
+            };
+            traceWash(color);color.fillStyle=tint(wash%2?0.78:1.12);color.globalAlpha=0.035+seed(wash,col+113)*0.025;color.fill();
+            traceWash(heightCtx);heightCtx.fillStyle=wash%2?"rgba(38,38,38,0.055)":"rgba(235,235,235,0.06)";heightCtx.fill();
+          }
+          color.globalAlpha=1;color.restore();heightCtx.restore();
           traceStone(color);color.strokeStyle=seam;color.lineWidth=2.4;color.stroke();
           // A restrained upper-left bevel catches moonlight; no extra scene lights.
           color.beginPath();color.moveTo(points[0][0],points[0][1]);color.lineTo(points[1][0],points[1][1]);color.lineTo(points[2][0],points[2][1]);
