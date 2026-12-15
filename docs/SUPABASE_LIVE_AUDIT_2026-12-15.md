@@ -124,3 +124,16 @@ Supabase 官方說明：
 - **待完成：** Auth Dashboard URL／Email／SMTP 核對、真實帳號端到端測試、遊戲 ID constraint migration 審核、password leak protection 設定。
 - **未做：** 未修改 schema、RLS、RPC、migration、帳號、成績、星塵、服裝所有權或任何正式玩家資料。
 
+
+
+## 9. 使用者改為 Active 後的再次驗證（2026-12-15 06:47 UTC）
+
+使用者回報已將專案狀態改為 Active。重新透過 Supabase 專案 API 查詢，狀態為 **`ACTIVE_HEALTHY`**。在此後的 Auth logs 查得一組成功流程（未讀取或輸出 email、user ID、IP 等個資）：
+
+- 06:47:40 UTC：Email confirmation request 回應 HTTP 200，Auth event 為 `user_confirmation_requested`，並出現 `mail.send`／`mail_type=confirmation`。
+- 06:47:53 UTC：Auth event 為 `user_signedup`，後續 `Login` 訊息的方式為 `implicit`；同一時點記錄有 HTTP 303 redirect 與 HTTP 200 request completed。
+- 最新資料彙總：Auth 帳號 3 筆、profile 3 筆、遊戲紀錄 13 筆、管理員 1 筆；Auth users 中沒有缺少 profile 的帳號。相較服務恢復前的基準 2 個帳號／2 個 profiles，新增 1 個已確認且有登入時間的帳號。
+
+**判讀：** Active 之後至少有一組 Email 建立帳號、確認信寄送及登入流程成功完成；時間與使用者回報修改 Active 後的測試時點相符，很可能就是使用者剛剛的測試。此證據表示 Supabase Auth 已能工作，不代表已用每個既有帳號逐一測完。若目前畫面仍顯示 failed，優先檢查前端登入後的旅人資料載入／redirect／舊 session 狀態，而不是再重建 Auth 使用者或資料庫。
+
+其餘限制仍維持：網站新版的 `shooting-range`、`mirror-house` 尚未被正式 `sd_game_records` CHECK constraints 接受；這會影響遊戲成績寫入，不是帳號登入本身的阻擋原因。尚未修改正式 schema 或玩家資料。
