@@ -352,3 +352,16 @@
 - 霓虹神射手改為 42 秒、18 波隨機星紋反應挑戰，加入逐波加速、連擊及反應速度計分；保留 `shooting-range` ID 與既有排行榜分類。
 - 未修改 `js/supabase-client.js`、Supabase Auth 設定、schema、RLS、RPC、migration、玩家資料或既有遊玩紀錄。
 - 本次 PR CI 與測試結果待候選提交後補記；真實 Supabase 帳號登入、驗證信／重設信返回、桌機與手機瀏覽器操作仍須人工驗收。尚未合併 main 或發布 Pages。
+
+
+## 2026-12-15：Supabase 成績相容性與登入診斷修正（PR #72 已正式發布）
+
+- 正式 Supabase 專案由使用者改為 Active 後已回報 `ACTIVE_HEALTHY`；Auth log 曾確認 Email confirmation request HTTP 200、`user_signedup` 與 `Login (implicit)` 成功事件。最新 Auth／profile 筆數為 3／3；既有遊戲紀錄 13 筆。
+- 正式資料庫 migration `20261215070246_add_shooting_range_and_mirror_house_game_ids` 已套用，僅更新 `sd_game_records_game_id_check`、`sd_game_category_matches`，讓 `shooting-range`、`mirror-house` 納入主要遊戲清單；原有星芽四款 ID 仍只屬 `kids` 類別。
+- 套用前核對 13 筆舊紀錄全數符合新條件；套用後兩項 CHECK constraint 均 `convalidated=true`，遊戲紀錄數仍為 13，未新增測試紀錄、未修改／刪除舊玩家資料。
+- GitHub PR #72 已合併（merge SHA：`112ff876f36a35f7f7c108cd1034517276743f0a`），包括 migration 檔、bootstrap schema 同步、Auth 成功與玩家資料載入失敗分層提示，以及回歸測試。
+- PR CI run #49484996295 成功；Node tests **138 passed／0 failed**，首頁 inline script、Three.js／Supabase Edge Function 相關語法檢查通過。
+- Owner main push Pages run #49485044043 validate／deploy 均成功。已解包同次部署 artifact ID `16852437266`，其 `release.json`：commit `112ff876f36a35f7f7c108cd1034517276743f0a`、published_at `2026-12-15T07:06:59Z`、ref `main`，與 merge SHA 完全一致。
+- 本次尚未完成真實瀏覽器重新登入／手機實機驗收；Auth 成功後的資料載入錯誤會顯示對應模組並保留 session，仍須使用者在正式頁面測試。
+- Auth Dashboard 的 Site URL／Redirect URLs、Email provider／SMTP、Leaked Password Protection 尚未透過 Dashboard 核實或調整；目前管理連線未提供這些設定的寫入工具。
+- migration 版本追蹤：正式 DB 有 12 筆已套用 migrations；Repository 目前有 2 個 SQL migration 檔。歷史 10 筆的原始 SQL 來源仍待逐筆追溯；不得盲目重跑或以 `schema.sql` 重建正式資料庫。
