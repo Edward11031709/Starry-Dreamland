@@ -89,7 +89,7 @@
 - 擴充好友、私訊與玩家社交。
 - 一般星夢樂園完整穩定後，才規劃恐怖系統；未來恐怖系統切換入口會明確標示「成人限定 18+」，並需要成年驗證及管理員同意。目前沒有恐怖模式切換功能。
 
-詳細技術規劃：docs/3D_ROADMAP_CINEMATIC_FREE_ROAM_zh-TW.md。
+詳細技術規劃：docs/3D_ROADMAP_CINEMATIC_FREE_ROAM_zh-TW.md。整體玩法與美術改版順序：docs/GAMEPLAY_AND_VISUAL_DESIGN_PLAN_zh-TW.md。
 
 
 ## 管理員版本審核中心
