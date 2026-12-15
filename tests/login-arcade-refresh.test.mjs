@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import vm from "node:vm";
 
 const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
 
@@ -62,4 +63,83 @@ test("game instructions and park card describe the updated arcade loop", () => {
   assert.match(html, /42 秒連續反應靶場/);
   assert.match(html, /ADULT_GAME_IDS=\["moon","cipher","orbit","shooting-range","mirror-house"\]/);
   assert.match(html, /KIDS_GAME_IDS=\["constellation","maze","child-connect","child-memory"\]/);
+});
+
+
+test("login mode UI toggles the nickname field and switches password autocomplete", () => {
+  const ui = section("function login()", "function authMessage(");
+  let rendered = "";
+  const elements = {
+    authNicknameWrap: { hidden: false },
+    authNickname: { required: false },
+    authPassword: { autocomplete: "", placeholder: "" },
+    cloudSubmit: { textContent: "" },
+    authMessage: { textContent: "", style: {} },
+  };
+  const buttons = ["login", "register"].map((mode) => ({
+    dataset: { authMode: mode },
+    setAttribute(name, value) { this[name] = value; },
+  }));
+  const context = vm.createContext({
+    nav() {},
+    header() {},
+    shell(markup) { rendered = markup; },
+    document: {
+      getElementById(id) { return elements[id] || null; },
+      querySelectorAll() { return buttons; },
+    },
+  });
+  vm.runInContext(ui, context);
+  context.login();
+  assert.match(rendered, /id="authForm"/);
+  assert.equal(elements.authNicknameWrap.hidden, true);
+  assert.equal(elements.authNickname.required, false);
+  assert.equal(elements.authPassword.autocomplete, "current-password");
+  context.setAuthMode("register");
+  assert.equal(elements.authNicknameWrap.hidden, false);
+  assert.equal(elements.authNickname.required, true);
+  assert.equal(elements.authPassword.autocomplete, "new-password");
+  assert.equal(elements.cloudSubmit.textContent, "建立帳號");
+  context.setAuthMode("login");
+  assert.equal(elements.authNicknameWrap.hidden, true);
+  assert.equal(elements.authNickname.required, false);
+});
+
+test("existing sign-in and signup handlers call Supabase Auth and load the returned player", async () => {
+  const authHandlers = section("async function cloudLogin()", "function showPasswordRecovery()");
+  const calls = { signIn: null, signUp: null, loaded: [] };
+  let values = { email: "traveler@example.test", password: "correct-horse-battery", nickname: "" };
+  const context = vm.createContext({
+    cloudBusy: false,
+    sb: {
+      auth: {
+        async signInWithPassword(args) {
+          calls.signIn = args;
+          return { data: { user: { id: "existing-player" } }, error: null };
+        },
+        async signUp(args) {
+          calls.signUp = args;
+          return { data: { session: { access_token: "mock-session" }, user: { id: "new-player" } }, error: null };
+        },
+      },
+    },
+    authFormValues() { return values; },
+    async loadCloudPlayer(user, nicknameHint) { calls.loaded.push({ id: user.id, nicknameHint }); },
+    authMessage() {},
+    friendlyAuthError(error) { return String(error?.message || error); },
+    authRedirectUrl() { return "https://example.test/"; },
+  });
+  vm.runInContext(authHandlers, context);
+  await context.cloudLogin();
+  assert.equal(JSON.stringify(calls.signIn), JSON.stringify({ email: values.email, password: values.password }));
+  assert.equal(calls.loaded[0].id, "existing-player");
+  values = { email: "new@example.test", password: "new-password-123", nickname: "星旅人" };
+  await context.cloudRegister();
+  assert.equal(calls.signUp.email, values.email);
+  assert.equal(calls.signUp.password, values.password);
+  assert.equal(calls.signUp.options.data.nickname, values.nickname);
+  assert.equal(calls.signUp.options.emailRedirectTo, "https://example.test/");
+  assert.equal(calls.loaded[1].id, "new-player");
+  assert.equal(calls.loaded[1].nicknameHint, "星旅人");
+  assert.equal(context.cloudBusy, false);
 });
