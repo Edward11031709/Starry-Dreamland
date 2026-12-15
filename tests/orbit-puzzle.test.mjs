@@ -115,6 +115,7 @@ test("orbit interface explains coordinates, obstacles, and powered progress", ()
   assert.match(game, /星礦障礙，不可通過/);
   assert.match(game, /orbitProgressLabel/);
   assert.match(game, /orbitProgressFill/);
+  assert.match(html, /\.orbit-map\\{[^}]*align-items:end/);
   assert.match(game, /已推進/);
   assert.match(game, /active=\{id:"orbit"\}/);
   assert.match(game, /result\(score,"completed","orbit"\)/);
