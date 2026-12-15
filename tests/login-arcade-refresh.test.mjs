@@ -203,3 +203,9 @@ test("game-record migration and bootstrap schema support the same current game I
   assert.match(migration, /category = 'kids'/);
   assert.doesNotMatch(migration, /\b(DELETE|TRUNCATE|DROP TABLE)\b/i);
 });
+
+
+test("admin center reports the current production migration tracking counts", () => {
+  assert.match(html, /生產資料庫目前有 12 筆已套用 migration；Repository 目前追蹤 2 個 SQL migration 檔/);
+  assert.match(html, /其餘歷史 migration 來源仍須逐筆補齊/);
+});
