@@ -151,11 +151,11 @@ Supabase 官方說明：
 - 套用前查核既有 13 筆遊戲紀錄，違反新規則的紀錄數為 0；套用後兩個 constraint 均 `convalidated=true`。套用後紀錄總數仍為 13，沒有新增測試紀錄、沒有更新或刪除任何舊資料。
 - 相同 migration SQL 已同步放入 Repository：`supabase/migrations/20261215070246_add_shooting_range_and_mirror_house_game_ids.sql`；`supabase/schema.sql` 的初始建表限制也已對齊現行遊戲 ID。
 
-### 前端登入診斷同步修正（候選）
+### 前端登入診斷同步修正（已於 PR #72 合併並發布）
 
 - Supabase Auth 驗證成功後，如果讀取 `sd_profiles`、遊戲紀錄、角色狀態、管理員狀態或探索 RPC 失敗，前端現在會清楚顯示「帳號驗證已成功，但旅人資料尚未載入」，而不再誤報帳密驗證失敗。
 - 登入 session 會保留，登入頁顯示「重新連線並恢復登入」操作，重新嘗試載入資料；錯誤訊息會標明失敗的資料模組。
-- 真正的 Auth 驗證錯誤仍維持原本的錯誤提示。這是前端程式候選，需 PR CI 通過後再合併發布。
+- 真正的 Auth 驗證錯誤仍維持原本的錯誤提示。此修正已隨 PR #72 合併並部署到正式 Pages；真正瀏覽器登入驗收仍待使用者實測。
 
 ### 尚未能代為調整的 Auth Dashboard 設定
 
@@ -164,3 +164,13 @@ Supabase 官方說明：
 ### Migration 追蹤落差
 
 正式環境目前 12 筆已套用 migrations；Repository 目前追蹤 2 個 migration SQL 檔（原始全域帳號 migration 與本次新增 migration）。其餘歷史 migration 仍待逐筆補齊來源與差異，不可盲目重跑。
+
+
+### 2026-12-15 07:07 UTC：Auth／成績修正已發布
+
+- PR #72 已合併，merge SHA：`112ff876f36a35f7f7c108cd1034517276743f0a`。
+- 正式 Pages Actions run #49485044043 的 validate／deploy job 均成功；artifact ID `16852437266` 的 `release.json` commit 與 merge SHA 一致，published_at 為 `2026-12-15T07:06:59Z`。
+- 前端現在區分 Auth API 失敗與 Auth 成功後的旅人資料初始化失敗，會指出 profile／遊戲紀錄／角色／管理員／探索模組，並保留 session 提供重新載入。
+- 兩款新遊戲的正式資料庫 CHECK constraints 已修正；現有 13 筆紀錄未改動。PR CI 測試 138 passed／0 failed。
+- 目前未完成真實瀏覽器帳號測試；Auth Dashboard URL／Email／SMTP／外洩密碼防護設定尚未能從現有管理連線修改，仍須由 Dashboard 確認。
+- 正式環境 12 筆 migrations、Repository 2 個 SQL 檔；其餘歷史 migration 尚待補齊追蹤，沒有執行任何歷史重跑。
