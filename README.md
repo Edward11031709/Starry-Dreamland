@@ -150,3 +150,11 @@ Possible future direction:
 5. Adult-mode data, content and progression must remain separate from the children's exploration zone.
 
 No work on this mode should begin until the regular theme park is considered complete and the administrator explicitly approves the next phase.
+
+## Login and arcade refresh (2026-12-15 candidate)
+
+- The login page now defaults to a single email-and-password form. The nickname field appears only after switching to account creation.
+- Password recovery and guest preview remain secondary actions; session-recovery retry appears only when a connection/session restoration error is reported.
+- **Neon Shooting Gallery** becomes a 42-second, 18-wave randomized reflex challenge. Targets accelerate over time, and combo streaks, accuracy and reaction speed contribute to the score.
+- The existing `shooting-range` game ID and leaderboard category remain unchanged. No Supabase schema, account, or existing game record is modified.
+- This is a candidate branch awaiting private preview and manual acceptance. Static checks do not constitute a live-account login or mobile-device test.
