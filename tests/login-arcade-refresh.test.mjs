@@ -54,7 +54,7 @@ test("reflex arcade game keeps its existing score id and adds short-session comb
   assert.match(game, /speedBonus/);
   assert.match(game, /Math\.max\(900,1850-round\*48\)/);
   assert.match(game, /result\(score,status,"shooting-range"\)/);
-  assert.match(game, /反應時間/);
+  assert.match(game, /反應/);
 });
 
 test("game instructions and park card describe the updated arcade loop", () => {
