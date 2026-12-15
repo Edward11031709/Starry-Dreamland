@@ -343,3 +343,12 @@
 - Owner main push Pages run #306（`47974765885`）validate 與 deploy 均成功；artifact ID `16128843200`，ZIP SHA-256 `d8481f69dee94ff68814f6072e78b2ea1ba58c86cd794538042ef32f5a115bd0`。已解包 artifact.tar 並檢查 `release.json`：commit `503d0ee10a9601255f80072e165dcb4e5a2855ce`、published_at `2026-12-08T02:56:12Z`、ref `main`，與同次部署一致。
 - PR #55 變更 4 檔（js／專項測試／Release Status／3D Roadmap），52 additions／6 deletions；CI `node --check js/starry-3d.js`、Supabase Edge Function syntax、`node --test tests/*.test.mjs` 及首頁 inline scripts 全部成功。未改 Supabase／玩家資料。
 - 未做真實 WebGL 截圖、桌機／手機 FPS 或碰撞實機驗收；此項只確認結構與部署通過。
+
+
+## 2026-12-15：精簡登入與星夢遊戲節奏更新（候選分支）
+
+- 開發分支：`feature/simplified-login-arcade-20261215`；基準 main SHA：`5f1f38a92acfedcae033ec529e8e97b1216517c6`。
+- 登入介面改為預設單一登入表單，帳號建立才顯示暱稱；忘記密碼／訪客預覽保留為次要入口，只有連線或工作階段恢復錯誤才顯示重試。
+- 霓虹神射手改為 42 秒、18 波隨機星紋反應挑戰，加入逐波加速、連擊及反應速度計分；保留 `shooting-range` ID 與既有排行榜分類。
+- 未修改 `js/supabase-client.js`、Supabase Auth 設定、schema、RLS、RPC、migration、玩家資料或既有遊玩紀錄。
+- 本次 PR CI 與測試結果待候選提交後補記；真實 Supabase 帳號登入、驗證信／重設信返回、桌機與手機瀏覽器操作仍須人工驗收。尚未合併 main 或發布 Pages。
