@@ -136,4 +136,31 @@ Supabase 官方說明：
 
 **判讀：** Active 之後至少有一組 Email 建立帳號、確認信寄送及登入流程成功完成；時間與使用者回報修改 Active 後的測試時點相符，很可能就是使用者剛剛的測試。此證據表示 Supabase Auth 已能工作，不代表已用每個既有帳號逐一測完。若目前畫面仍顯示 failed，優先檢查前端登入後的旅人資料載入／redirect／舊 session 狀態，而不是再重建 Auth 使用者或資料庫。
 
-其餘限制仍維持：網站新版的 `shooting-range`、`mirror-house` 尚未被正式 `sd_game_records` CHECK constraints 接受；這會影響遊戲成績寫入，不是帳號登入本身的阻擋原因。尚未修改正式 schema 或玩家資料。
+當時記錄的遊戲 ID 相容性問題已於第 10 節所列 migration 修正；此處保留為修正前的歷史判讀。
+
+
+## 10. 2026-12-15：新遊戲成績相容性已修正
+
+使用者明確授權後，已對原有正式 Supabase 專案套用 migration：
+
+- Migration version：`20261215070246`
+- Migration name：`add_shooting_range_and_mirror_house_game_ids`
+- 變更範圍僅限 `public.sd_game_records` 的兩個 CHECK constraints。
+- `sd_game_records_game_id_check` 現在允許既有七款遊戲及 `shooting-range`、`mirror-house`。
+- `sd_game_category_matches` 現在將 `shooting-range`、`mirror-house` 納入 `adult`，星芽四款仍只允許 `kids`。
+- 套用前查核既有 13 筆遊戲紀錄，違反新規則的紀錄數為 0；套用後兩個 constraint 均 `convalidated=true`。套用後紀錄總數仍為 13，沒有新增測試紀錄、沒有更新或刪除任何舊資料。
+- 相同 migration SQL 已同步放入 Repository：`supabase/migrations/20261215070246_add_shooting_range_and_mirror_house_game_ids.sql`；`supabase/schema.sql` 的初始建表限制也已對齊現行遊戲 ID。
+
+### 前端登入診斷同步修正（候選）
+
+- Supabase Auth 驗證成功後，如果讀取 `sd_profiles`、遊戲紀錄、角色狀態、管理員狀態或探索 RPC 失敗，前端現在會清楚顯示「帳號驗證已成功，但旅人資料尚未載入」，而不再誤報帳密驗證失敗。
+- 登入 session 會保留，登入頁顯示「重新連線並恢復登入」操作，重新嘗試載入資料；錯誤訊息會標明失敗的資料模組。
+- 真正的 Auth 驗證錯誤仍維持原本的錯誤提示。這是前端程式候選，需 PR CI 通過後再合併發布。
+
+### 尚未能代為調整的 Auth Dashboard 設定
+
+目前可用連線沒有 Authentication URL／Email provider／SMTP／Password security 的設定寫入工具，因此尚不能代替專案擁有者修改 Site URL、Redirect URL、Email confirmation、SMTP 或 Leaked Password Protection。不要把這些項目誤報成已設定；官方設定說明：[Redirect URLs](https://supabase.com/docs/guides/auth/redirect-urls)、[Password security](https://supabase.com/docs/guides/auth/password-security)。
+
+### Migration 追蹤落差
+
+正式環境目前 12 筆已套用 migrations；Repository 目前追蹤 2 個 migration SQL 檔（原始全域帳號 migration 與本次新增 migration）。其餘歷史 migration 仍待逐筆補齊來源與差異，不可盲目重跑。

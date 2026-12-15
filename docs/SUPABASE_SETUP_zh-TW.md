@@ -82,3 +82,10 @@ Email provider 可用於註冊及登入。建議保留 Email confirmation。Supa
 - 正式競技排行榜需再加入伺服器端驗證／計分函式。
 - 星芽區不需要兒童真實姓名、生日、住址或學校。建議使用家長管理的帳號與遊戲暱稱；排行榜只公開暱稱和分數。
 - 免費 Supabase 專案在低活動時可能暫停；請保留定期備份，並留意 Dashboard 通知。
+
+
+## 2026-12-15：遊戲紀錄資料表相容性更新
+
+已在正式 Supabase 專案套用 `20261215070246_add_shooting_range_and_mirror_house_game_ids`，使 `sd_game_records` 接受新版主要遊戲 `shooting-range`、`mirror-house`，並將兩者限定為 `adult` 分類。既有 13 筆紀錄全部通過新 constraint，沒有修改既有帳號、成績或星塵。相同 SQL 已保存於 `supabase/migrations/20261215070246_add_shooting_range_and_mirror_house_game_ids.sql`。
+
+前端 Auth 成功後的旅人資料載入錯誤提示也正在更新，尚未合併發布前，正式網站仍可能使用舊版提示文案。
