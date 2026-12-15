@@ -13,7 +13,7 @@ create table if not exists public.sd_game_records (
   id bigint generated always as identity primary key,
   user_id uuid not null references auth.users(id) on delete cascade,
   game_id text not null check (game_id in (
-    'moon', 'cipher', 'orbit',
+    'moon', 'cipher', 'orbit', 'shooting-range', 'mirror-house',
     'constellation', 'maze', 'child-connect', 'child-memory'
   )),
   category text not null check (category in ('adult', 'kids')),
@@ -22,7 +22,7 @@ create table if not exists public.sd_game_records (
   reward integer not null default 0 check (reward between 0 and 15),
   created_at timestamptz not null default now(),
   constraint sd_game_category_matches check (
-    (category = 'adult' and game_id in ('moon', 'cipher', 'orbit'))
+    (category = 'adult' and game_id in ('moon', 'cipher', 'orbit', 'shooting-range', 'mirror-house'))
     or
     (category = 'kids' and game_id in ('constellation', 'maze', 'child-connect', 'child-memory'))
   )
