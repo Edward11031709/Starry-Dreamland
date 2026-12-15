@@ -89,3 +89,11 @@ Email provider 可用於註冊及登入。建議保留 Email confirmation。Supa
 已在正式 Supabase 專案套用 `20261215070246_add_shooting_range_and_mirror_house_game_ids`，使 `sd_game_records` 接受新版主要遊戲 `shooting-range`、`mirror-house`，並將兩者限定為 `adult` 分類。既有 13 筆紀錄全部通過新 constraint，沒有修改既有帳號、成績或星塵。相同 SQL 已保存於 `supabase/migrations/20261215070246_add_shooting_range_and_mirror_house_game_ids.sql`。
 
 前端 Auth 成功後的旅人資料載入錯誤提示也正在更新，尚未合併發布前，正式網站仍可能使用舊版提示文案。
+
+
+## 2026-12-15：正式登入診斷與成績相容性已發布
+
+- PR #72 已合併至 main，Pages release SHA：`112ff876f36a35f7f7c108cd1034517276743f0a`。
+- Auth 成功但 profile／遊戲紀錄／角色／管理員／探索資料載入失敗時，網站現在會顯示實際失敗模組，不會再將所有問題統一顯示成帳密錯誤；會保留登入 session 並提供重新連線入口。
+- 正式 DB migration `20261215070246_add_shooting_range_and_mirror_house_game_ids` 已套用，讓新遊戲 `shooting-range` 與 `mirror-house` 可存入成績。原有 13 筆紀錄未修改。
+- Email confirmation／Site URL／Redirect URLs、SMTP 及 Leaked Password Protection 尚未由工具寫入；請以 Supabase Dashboard 設定並以真實帳號測試確認信回跳與重設密碼流程。
