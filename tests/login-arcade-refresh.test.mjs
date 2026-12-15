@@ -143,3 +143,63 @@ test("existing sign-in and signup handlers call Supabase Auth and load the retur
   assert.equal(calls.loaded[1].nicknameHint, "星旅人");
   assert.equal(context.cloudBusy, false);
 });
+
+
+test("post-auth player-data failures are reported separately and expose a recovery action", async () => {
+  const handlers = section("function showCloudDataLoadFailure(", "function showPasswordRecovery()");
+  const messages = [];
+  let loaded = 0;
+  const context = vm.createContext({
+    cloudBusy: false,
+    cloudBootStarted: true,
+    sb: { auth: { async signInWithPassword() {
+      return { data: { user: { id: "authenticated-player" } }, error: null };
+    } } },
+    authFormValues() { return { email: "traveler@example.test", password: "correct-horse-battery", nickname: "" }; },
+    async loadCloudPlayer() { loaded += 1; throw new Error("讀取遊戲紀錄（sd_my_game_records）失敗：permission denied"); },
+    friendlyAuthError(error) { return String(error?.message || error); },
+    authMessage(message, isError) { messages.push({ message, isError }); },
+    login() {},
+  });
+  vm.runInContext(handlers, context);
+  await context.cloudLogin();
+  assert.equal(loaded, 1);
+  assert.equal(context.cloudBootStarted, false);
+  assert.equal(context.cloudBusy, false);
+  assert.equal(messages.length, 1);
+  assert.equal(messages[0].isError, true);
+  assert.match(messages[0].message, /帳號驗證已成功/);
+  assert.match(messages[0].message, /旅人資料尚未載入/);
+  assert.match(messages[0].message, /登入工作階段已保留/);
+});
+
+test("profile and RPC loading errors identify the failed data dependency", () => {
+  const profileErrorHandling = html.includes('讀取旅人個人資料（sd_profiles）失敗：');
+  const recordsErrorHandling = html.includes('讀取遊戲紀錄（sd_my_game_records）失敗：');
+  const avatarErrorHandling = html.includes('讀取角色資料（sd_avatar_state）失敗：');
+  const adminErrorHandling = html.includes('確認管理員身分（sd_is_admin）失敗：');
+  const discoveryErrorHandling = html.includes('讀取探索手帳（sd_my_park_discoveries）失敗：');
+  assert.ok(profileErrorHandling && recordsErrorHandling && avatarErrorHandling && adminErrorHandling && discoveryErrorHandling);
+});
+
+test("recovery action is shown for post-auth data loading errors", () => {
+  const message = section("function authMessage(", "function authFormValues()");
+  assert.match(message, /旅人資料\|玩家資料\|資料載入/);
+});
+
+test("game-record migration and bootstrap schema support the same current game IDs", () => {
+  const migration = readFileSync(
+    new URL("../supabase/migrations/20261215070246_add_shooting_range_and_mirror_house_game_ids.sql", import.meta.url),
+    "utf8"
+  );
+  const schema = readFileSync(new URL("../supabase/schema.sql", import.meta.url), "utf8");
+  for (const gameId of ["moon", "cipher", "orbit", "shooting-range", "mirror-house", "constellation", "maze", "child-connect", "child-memory"]) {
+    assert.ok(migration.includes("'" + gameId + "'"), "migration missing " + gameId);
+    assert.ok(schema.includes("'" + gameId + "'"), "bootstrap schema missing " + gameId);
+  }
+  assert.match(migration, /sd_game_records_game_id_check/);
+  assert.match(migration, /sd_game_category_matches/);
+  assert.match(migration, /category = 'adult'/);
+  assert.match(migration, /category = 'kids'/);
+  assert.doesNotMatch(migration, /\b(DELETE|TRUNCATE|DROP TABLE)\b/i);
+});
