@@ -6,22 +6,22 @@ const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
 const edge = readFileSync(new URL("../supabase/functions/sd-admin-create-guest/index.ts", import.meta.url), "utf8");
 
 test("evaluation guest account can only be provisioned through the admin UI", () => {
-  assert.match(html, /guest@example\\.com/);
+  assert.match(html, /guest@example\.com/);
   assert.match(html, /訪客帳號/);
   assert.match(html, /id="adminGuestPassword"/);
-  assert.match(html, /functions\\.invoke\\("sd-admin-create-guest"/);
+  assert.match(html, /functions\.invoke\("sd-admin-create-guest"/);
   assert.match(html, /createEvaluationGuestAccount/);
   assert.doesNotMatch(html, /Guest123/);
 });
 
 test("guest provisioning requires a verified admin and uses the Auth Admin API", () => {
-  assert.match(edge, /auth\\.getUser/);
-  assert.match(edge, /rpc\\("sd_is_admin"\\)/);
+  assert.match(edge, /auth\.getUser/);
+  assert.match(edge, /rpc\("sd_is_admin"\)/);
   assert.match(edge, /isAdmin !== true/);
-  assert.match(edge, /auth\\.admin\\.createUser/);
+  assert.match(edge, /auth\.admin\.createUser/);
   assert.match(edge, /email_confirm: true/);
-  assert.match(edge, /from\\("sd_profiles"\\)\\.upsert/);
-  assert.match(edge, /guest@example\\.com/);
+  assert.match(edge, /from\("sd_profiles"\)\.upsert/);
+  assert.match(edge, /guest@example\.com/);
   assert.match(edge, /訪客帳號/);
   assert.doesNotMatch(edge, /Guest123/);
 });
