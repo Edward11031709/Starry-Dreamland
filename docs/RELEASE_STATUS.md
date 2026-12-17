@@ -1,3 +1,12 @@
+## 2026-12-17：軌道接線座標導引、星礦障礙與能源進度（已正式發布）
+
+- PR #74（`feature/orbit-navigation-puzzle-20261215`）原候選 HEAD：`08c6fcaa76dbce639e4f0331a661ecaa34b8c5f3`；使用者於 2026-12-17 明確要求直接修改並發布，因此依其當次指示略過原定人工預覽驗收步驟。PR squash merge／main SHA：`b9e91de25ea59663f7ac84c4a84d41f249d3fb8c`。
+- PR validate run #49486278855 成功，Node tests **142 passed／0 failed**；程式語法檢查通過。
+- Owner main push Pages run #49980934246（ID `49980934246`）validate 與 deploy 兩個 job 均成功。Pages artifact ID `17082409409`，ZIP SHA-256 `34b35633c64edbee9c8033694cc142ddf3230dac228fff19af8e30cda4e16626`；已下載並解開 artifact.tar，確認 `release.json`：commit `b9e91de25ea59663f7ac84c4a84d41f249d3fb8c`、published_at `2026-12-17T05:06:46Z`、ref `main`，與部署 SHA 完全一致。
+- 玩法內容：5×5 軌道接線加入 A1–E5 座標、入口／出口位置提示、兩個不可旋轉且不覆蓋正解路徑的星礦障礙，以及供能欄數／節點進度。保留既有遊戲 ID `orbit`、120 秒回合、計分與 Supabase 紀錄格式。
+- 固定亂數種子自動測試 128 組路徑；未修改 Supabase schema／RPC／帳號、成績、星塵、服裝所有權或既有玩家資料。
+- **實機驗收限制：** 依使用者當次明確指示直接發布；仍未取得真實 WebGL 截圖及桌機／手機橫向實機操作證據，因此不宣稱已完成人工視覺驗收。若後續發現視覺或操作問題，應只回復程式碼，不回滾玩家資料。上一個可回復公開 SHA：`db6c0637302a5304fb929431abf00c1bd43b2f8f`。
+
 ## 2026-12-11：石材低對比礦物顏料暈染（已正式發布）
 
 - 基準 main／公開 SHA：`7910302f6c2f884bb7d8b87168cf08c082e9c02a`；前次 owner push run #322 成功。
