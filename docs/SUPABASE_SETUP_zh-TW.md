@@ -97,3 +97,13 @@ Email provider 可用於註冊及登入。建議保留 Email confirmation。Supa
 - Auth 成功但 profile／遊戲紀錄／角色／管理員／探索資料載入失敗時，網站現在會顯示實際失敗模組，不會再將所有問題統一顯示成帳密錯誤；會保留登入 session 並提供重新連線入口。
 - 正式 DB migration `20261215070246_add_shooting_range_and_mirror_house_game_ids` 已套用，讓新遊戲 `shooting-range` 與 `mirror-house` 可存入成績。原有 13 筆紀錄未修改。
 - Email confirmation／Site URL／Redirect URLs、SMTP 及 Leaked Password Protection 尚未由工具寫入；請以 Supabase Dashboard 設定並以真實帳號測試確認信回跳與重設密碼流程。
+
+
+## 2026-12-17：評分用訪客帳號
+
+- 指定登入信箱：`guest@example.com`；旅人暱稱：`訪客帳號`；此帳號是一般玩家，不加入 `private.sd_admins`，也不授予管理員權限。
+- 由管理中心中的「評分用訪客帳號」操作建立。前端只傳送管理員當次輸入的密碼，不保存密碼、不寫入程式碼；Edge Function `sd-admin-create-guest` 要求有效登入 JWT，並再次呼叫資料庫 `sd_is_admin()` 驗證操作者。
+- Edge Function 使用伺服器環境中的 Supabase Secret／service-role key 呼叫 Auth Admin `createUser()`，設定 `email_confirm=true`，再建立 `sd_profiles.nickname=訪客帳號`。Secret 不會下發至瀏覽器。
+- 只能建立固定指定的評分帳號；若信箱已存在，回傳衝突且不會重設密碼或覆寫帳號。不得將實際密碼提交至 GitHub 或文件。
+- 教師與同學可在正式網站登入頁使用這個帳號。評分使用期間建議避免共用同時登入同一瀏覽器工作階段；遊戲紀錄會記在同一個訪客玩家名下。
+
