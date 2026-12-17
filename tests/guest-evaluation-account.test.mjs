@@ -15,7 +15,6 @@ test("evaluation guest account can only be provisioned through the admin UI", ()
 });
 
 test("guest provisioning requires a verified admin and uses the Auth Admin API", () => {
-  assert.match(edge, /verify_jwt/); // documented deployment setting is asserted below by deployment configuration
   assert.match(edge, /auth\\.getUser/);
   assert.match(edge, /rpc\\("sd_is_admin"\\)/);
   assert.match(edge, /isAdmin !== true/);
@@ -28,6 +27,6 @@ test("guest provisioning requires a verified admin and uses the Auth Admin API",
 });
 
 test("existing guest account is never silently reset or overwritten", () => {
-  assert.match(edge, /already registered\\|already exists/);
+  assert.match(edge, /already registered|already exists/);
   assert.match(edge, /沒有重設密碼或修改資料/);
 });
