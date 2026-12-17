@@ -1,3 +1,12 @@
+## 2026-12-17：評分用訪客帳號管理流程（已正式發布）
+
+- PR #75「新增管理員限定的評分訪客帳號建立流程」已 squash merge；main SHA：`61095e194dff13127e135bfcf14b3d9f68d05a6b`。PR validate run #49981521676 成功，Node tests **145 passed／0 failed**，JavaScript 語法檢查通過。
+- Owner main push Pages run #49981603637 的 validate 與 deploy 均成功。Pages artifact ID `17082049491`，ZIP SHA-256 `da5192c2138d3406153452d497350640ff6b37786ede44e59938add5af9d8a97`；解開 artifact.tar 後確認 `release.json`：commit `61095e194dff13127e135bfcf14b3d9f68d05a6b`、published_at `2026-12-17T05:11:58Z`、ref `main`。另確認 artifact 內含管理中心訪客帳號表單及 `sd-admin-create-guest` invoke，沒有把使用者提供的密碼寫入 HTML。
+- Supabase Edge Function `sd-admin-create-guest` 已部署 ACTIVE version 1，`verify_jwt=true`。函式再次以使用者 JWT 呼叫 `sd_is_admin()`，只允許建立固定 email `guest@example.com`、暱稱 `訪客帳號`；使用 Auth Admin API 確認 email，並 upsert `sd_profiles`。不授予管理員權限，不修改 schema／RLS／RPC。
+- 若信箱已存在，回傳衝突且不會重設密碼。密碼由管理員在管理中心當次輸入，不提交至 GitHub／文件。
+- **帳號建立狀態：** 發布前唯讀查詢確認此 email 尚不存在；正式建立動作需管理員登入管理中心後按「建立評分訪客帳號」並輸入密碼才會執行。本次發布確認的是安全建立入口與後端已上線，不把尚未執行的 Auth createUser 誤報為帳號已建立。
+- 上一個可回復公開 SHA：`b9e91de25ea59663f7ac84c4a84d41f249d3fb8c`。
+
 ## 2026-12-17：軌道接線座標導引、星礦障礙與能源進度（已正式發布）
 
 - PR #74（`feature/orbit-navigation-puzzle-20261215`）原候選 HEAD：`08c6fcaa76dbce639e4f0331a661ecaa34b8c5f3`；使用者於 2026-12-17 明確要求直接修改並發布，因此依其當次指示略過原定人工預覽驗收步驟。PR squash merge／main SHA：`b9e91de25ea59663f7ac84c4a84d41f249d3fb8c`。
